@@ -1,33 +1,80 @@
 # Salesforce Career Agent
 
-A personal job-search agent for a Salesforce Developer. Every day it can:
+A personal AI job-search agent for a Salesforce Developer, plus **Apply Assistant**, a free Chrome extension anyone can use.
 
-1. **Find** Salesforce jobs (Salesforce Careers, your LinkedIn/Naukri/Indeed alert emails, Adzuna, Jooble, company job boards).
-2. **Score** each job against your profile: role, required experience, skills, location (0–100 + a recommendation).
-3. **Email HR** from your own Gmail with your CV attached, labelled **“Apply in Companies”**: drafts by default, auto-send only if you turn it on.
-4. **Track** applications, replies, interviews and follow-ups.
-5. **Advise** which skills to learn next, based on the jobs it found.
+This repository has two parts:
 
-Found a hiring post with an HR email? Click **Email HR from this post** in the Chrome extension (or paste it on the HR Outreach page): the agent writes a short, natural email from your profile and puts it in Gmail as a draft with your CV.
+| | **Career Agent** (personal) | **[Apply Assistant](public-extension/README.md)** (public) |
+|---|---|---|
+| What | Finds jobs every hour, scores them, drafts HR emails in Gmail, tracks replies | Autofills job forms, attaches your CV, writes HR emails from LinkedIn posts, tracks applications |
+| Runs on | Your Mac (Node + MongoDB + dashboard) | Just Chrome: no server, no account |
+| For | One person, set up once | Anyone: install and fill your profile |
 
-**For everyone: [Apply Assistant](public-extension/README.md)**, a standalone Chrome extension (no server, no account) that autofills job forms, attaches your CV, emails HR from hiring posts and tracks applications.
-
-Jobs on LinkedIn/Naukri/Indeed are never auto-applied. A Chrome extension fills those forms when you click, and **you** press Submit.
-
-Everything runs on your Mac. Your data stays in your local MongoDB; only job descriptions (never your CV) are sent to the AI provider, if one is configured.
-
-> **Full guide:** [docs/GUIDE.md](docs/GUIDE.md) covers how every part works, which code does what, and every command.
->
-> **Run it in the cloud (24/7, with a password login):** [docs/DEPLOY.md](docs/DEPLOY.md) (Render + MongoDB Atlas).
+![Dashboard](docs/linkedin-post-2-dashboard.png)
 
 ---
 
+## Career Agent: what it does
+
+1. **Finds** Salesforce jobs every hour: Salesforce Careers, your LinkedIn/Naukri/Indeed alert emails, Adzuna, Jooble, Greenhouse/Lever company boards.
+2. **Scores** each job against your profile (role, required experience, skills, location): 0–100 plus a recommendation. An optional AI model (Gemini) cross-checks the rules.
+3. **Emails HR** from your own Gmail with your CV attached, labelled **"Apply in Companies"**. Drafts by default; auto-send only if you turn it on.
+4. **Notifies you** right away when there's something new: a Mac notification and an email to yourself with one-click links to the drafts.
+5. **Tracks** applications, replies, interviews and follow-ups.
+6. **Advises** which skills to learn next, based on the jobs it found.
+
+**From a hiring post:** click **Email HR from this post** in the Chrome extension, or paste the post link. The agent writes a short, natural email from your profile and saves it as a Gmail draft with your CV.
+
+Jobs on LinkedIn/Naukri/Indeed are never auto-applied. The extension fills those forms when you click, and **you** press Submit.
+
+Everything runs on your Mac. Your data stays in your local MongoDB. Only job descriptions (never your CV) are sent to the AI provider, if you configure one.
+
+> **Full guide:** [docs/GUIDE.md](docs/GUIDE.md) covers how every part works, which code does what, and every command.
+> **Cloud (optional, not required):** [docs/DEPLOY.md](docs/DEPLOY.md) explains running it 24/7 on Render + MongoDB Atlas with a password login. It's off unless you set `APP_PASSWORD`.
+
+## Architecture
+
+```
+                 ┌───────────────────────── your Mac ─────────────────────────┐
+ Job sources     │  Scheduler (node-cron, Asia/Kolkata)                        │
+ ─────────────   │   hourly watch: discover → analyse → draft → notify         │
+ Salesforce  ──► │                                                             │
+ Careers         │  1. Discovery   src/collectors/* → src/services/discovery   │
+ Gmail job   ──► │  2. Analysis    src/intelligence/* (rules) + src/ai/* (LLM) │──► MongoDB
+ alerts          │  3. Outreach    src/services/outreach → Gmail API (drafts)  │   (jobs, profile,
+ Adzuna /    ──► │  4. Notify      src/services/notify (Mac + email to you)    │    skills, emails,
+ Jooble /        │  5. Replies     Gmail API → classify → update application   │    settings)
+ Greenhouse /    │                                                             │
+ Lever           │  Express API (src/routes) ◄──► React dashboard (client/)    │
+                 │        ▲                                                    │
+                 │        └── Chrome extension (extension/): autofill, CV,     │
+                 │            "Email HR from this post", paste a post link     │
+                 └─────────────────────────────────────────────────────────────┘
+```
+
+| Folder | What's inside |
+|---|---|
+| `src/collectors/` | One file per job source; `normalize.js` turns them into one job shape |
+| `src/intelligence/` | Rule-based scoring: experience parsing, skill matching, role classification |
+| `src/ai/` | Optional LLM fact extraction (provider-agnostic client, prompts, schema) |
+| `src/services/` | The agents: discovery, analysis, outreach, notify, scheduler, posts, career advice |
+| `src/integrations/gmail/` | Google OAuth (encrypted token), drafts, sending, reading replies |
+| `src/outreach/` | Email writing (3 natural variants, only your real skills), MIME, send window |
+| `src/routes/`, `src/models/` | Express API and Mongoose models |
+| `client/` | React + Vite dashboard: Jobs (newest first), Ready to apply, HR outreach, Applications, Skill gaps, Settings |
+| `extension/` | Private Chrome extension, paired with the local agent |
+| `public-extension/` | **Apply Assistant**, the standalone public extension |
+| `test/` | Automated tests (separate test databases, fake Gmail and AI; no real email is ever sent) |
+
+Stack: Node 20 (Express 5, ESM), MongoDB/Mongoose, zod, node-cron, googleapis, React 19 + Vite, Chrome Manifest V3.
+
 ## Start it
 
-Requirements: Node 20+, MongoDB running locally, the `.env` file (copy `.env.example`).
+Requirements: Node 20+, MongoDB running locally, the `.env` file (copy `.env.example`; never commit it).
 
 ```bash
 cd ~/salesforce-career-agent
+npm install && npm --prefix client install
 
 # One command: agent + dashboard at http://localhost:5050
 npm run app
@@ -40,7 +87,7 @@ npm run dev          # backend   http://localhost:5050
 npm run client:dev   # dashboard http://localhost:5173
 ```
 
-Optional: start automatically at login: `npm run autostart -- install` (remove with `-- uninstall`).
+Start automatically at Mac login: `npm run autostart -- install` (remove with `-- uninstall`).
 
 ## First-time setup checklist
 
@@ -51,7 +98,7 @@ Optional: start automatically at login: `npm run autostart -- install` (remove w
 | Job sources: LinkedIn/Naukri/Indeed **email alerts** to that Gmail; optional Adzuna/Jooble keys in `.env` | Job sites / `.env` |
 | AI cross-check (optional): `LLM_PROVIDER`, `LLM_API_KEY`, `LLM_MODEL` | `.env` |
 | Chrome extension: `npm run extension:setup`, then **chrome://extensions → Load unpacked → `extension/`** | Terminal + Chrome |
-| Daily automation on/off, times, outreach mode and limits | Dashboard → **Settings** |
+| Hourly watch, notifications, daily times, outreach mode and limits | Dashboard → **Settings** |
 
 ## Everyday commands
 
@@ -64,17 +111,35 @@ Optional: start automatically at login: `npm run autostart -- install` (remove w
 | `npm run outreach` | Who would be emailed (preview) · `-- --apply` to draft/send | only with `--apply` |
 | `npm run replies` | Check Gmail replies (preview) · `-- --apply` to update | only with `--apply` |
 | `npm run llm:eval` | Measure the AI against 39 hand-labelled real job descriptions | no |
-| `npm run extension:setup` | Pair the Chrome extension (creates key, never printed) | `.env`, `extension/config.local.js` |
+| `npm run extension:setup` | Pair the private Chrome extension (creates key, never printed) | `.env`, `extension/config.local.js` |
+| `npm run extension:package` | Build the Apply Assistant zip for the Chrome Web Store / Releases | `dist/` |
+| `npm run extension:profile` | Copy your agent profile + CV into a file Apply Assistant can restore | `dist/` (git-ignored) |
 | `npm run autostart -- install\|start\|status\|uninstall` | Start at Mac login (launchd); `start` reloads it if it shows "not loaded" | `~/Library/LaunchAgents` |
 | `npm run seed` | Create the baseline profile if none exists | profile |
-| `npm test` | Run all automated tests (separate test databases, fake Gmail/AI) | test DBs only |
+| `npm test` | Run all automated tests | test DBs only |
 
-All of these are also available as buttons on the dashboard (**Settings → Run now**, **HR Outreach**, **Dashboard → Score now**).
+Most of these are also buttons on the dashboard (**Settings → Run now / Check for new jobs now**, **HR Outreach**, **Dashboard → Score now**).
 
 ## Safety defaults
 
-- Outreach starts in **draft mode**. Nothing is sent until you approve, or until you switch to auto mode in Settings.
-- Auto mode: max 10 emails/day, 10:00–13:00 IST only, 3–8 min apart, one company per 60 days, stops after 2 bounces.
+- Outreach starts in **draft mode**. Nothing is sent until you approve, or until you switch to auto mode in Settings. The hourly watch always drafts.
+- Auto mode: max 10 emails/day, 10:00–13:00 IST only, 3–8 minutes apart, one company per 60 days, stops after 2 bounces.
 - HR addresses are never guessed and sent automatically; guessed addresses are verified and only ever drafted.
-- Emails only mention skills and experience that are on your profile.
-- Architect, manager, director, customer-success, and >5-years roles are never recommended.
+- Emails only mention skills and experience that are on your profile. A job you cancelled is never emailed again.
+- Architect, manager, director, customer-success and >5-year roles are never recommended.
+- No scraping, no CAPTCHA bypass, no auto-apply bots: LinkedIn/Naukri/Indeed jobs come only from your own alert emails.
+- Secrets live only in `.env` / `secrets/` (git-ignored); the Gmail token is encrypted.
+
+---
+
+## Apply Assistant (public Chrome extension)
+
+A standalone version anyone can install. It needs no server and no account, and data stays in the user's browser.
+
+- **Autofill this form**: name, contact details, experience, notice period, salary, skills, links. It never fills passwords, ID numbers, date of birth or gender, and never submits.
+- **Attach my CV**: puts your saved CV in the form's upload field.
+- **Email HR from a post**: open the post and click, or **paste a LinkedIn post link**. It finds the HR email, role and company and writes an email. Then click **Open in Gmail**, attach your CV and press Send.
+- **My applications**: status, search, CSV export, and **CSV import** with a downloadable sample.
+- **Your data**: backup, restore, delete everything.
+
+Install, usage and privacy: [public-extension/README.md](public-extension/README.md) · [PRIVACY.md](public-extension/PRIVACY.md)

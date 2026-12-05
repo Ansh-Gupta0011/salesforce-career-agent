@@ -26,15 +26,41 @@ Works on its own: **no server, no account**. Everything stays in your browser. T
 | **Email HR from this post** | Reads the post (or the text you selected), finds the HR email, role and company, writes an email → **Open in Gmail** → attach CV → Send. |
 | **Mark as applied** | Adds the job to **My applications** (status, search, CSV export, and CSV import from your own Excel/Sheets list: "Download sample CSV" shows the format). |
 
-**Just paste a link:** paste a LinkedIn post link into the box at the top of the popup and click **Read**. It reads the post in about a second (falling back to a hidden tab if the post needs a login) and writes the email (the first time, Chrome asks to allow linkedin.com; you must be logged in to LinkedIn). You can also paste the post text itself.
+### Paste a LinkedIn post link
+
+Paste a post link into the box at the top of the popup and click **Read**. Any of these work: `linkedin.com/posts/…`, `in.linkedin.com/…`, the app's `lnkd.in/…` short links, or a whole "Check out this post…" share message. You can also paste the post text itself.
+
+- The first time, Chrome asks to allow **linkedin.com**. Click Allow.
+- Public posts are read in about a second, with no tab and without sending your LinkedIn login.
+- If a post needs a login, it opens the post in a hidden tab, reads it and closes the tab. For that, be logged in to LinkedIn in Chrome.
 
 Tip: on an open post, click "…see more" first, or select the post text, then click **Email HR from this post**.
 
+### Import your existing applications (CSV)
+
+**My applications → Download sample CSV** gives an example. Save your Excel/Google Sheet as CSV with these columns, then click **Import CSV**:
+
+| Column | Required | Example |
+|---|---|---|
+| Date | no (empty = today) | `2026-11-28` or `28/11/2026` |
+| **Role** | **yes** | Salesforce Developer |
+| **Company** | **yes** | Example Tech Pvt Ltd |
+| How | no | Email to HR, LinkedIn, Naukri |
+| Contact | no | hr@example.com |
+| Status | no (empty = Applied) | Applied, Interview, Offer, Rejected, No reply |
+| Link | no | https://… |
+
+Other header names such as "Job Title", "Company Name", "URL" or "Stage" also work. Rows already in your list are skipped, so importing twice is safe.
+
+### Backup and moving to another computer
+
+**Options → Your data → Download a backup** saves your profile, CV and applications as one file. **Restore a backup** loads it on another browser. Restoring replaces only what the file contains.
+
 ## Privacy
 
-See [PRIVACY.md](PRIVACY.md). Permissions: `activeTab`, `scripting`, `storage`, plus `linkedin.com` only if you use "paste a link" (asked at that moment).
+See [PRIVACY.md](PRIVACY.md). Permissions: `activeTab`, `scripting`, `storage`, plus `linkedin.com` / `lnkd.in` only if you use "paste a link" (asked at that moment). It can't contact any other website.
 
 ## Development
 
-Code: `lib/rules.js` (which field gets which value), `lib/autofill.js` (fills the page), `lib/compose.js` (reads posts, writes the email), `lib/store.js` (browser storage), `popup.*`, `options.*`.
+Code: `lib/rules.js` (which field gets which value), `lib/autofill.js` (fills the page), `lib/compose.js` (reads posts, writes the email), `lib/linkedin.js` (reads a pasted LinkedIn link's page), `lib/store.js` (browser storage, CSV import/export), `popup.*`, `options.*`.
 Tests (from the repository root): `npm test`. Package for the store: `npm run extension:package` → `dist/apply-assistant-<version>.zip`.
