@@ -24,7 +24,7 @@ Works on its own: **no server, no account, no network requests**. Everything sta
 | **Autofill this form** | Fills empty fields it recognises from your profile; outlines them in blue; lists required questions it left for you. Never submits. |
 | **Attach my CV** | Puts your saved CV in the page's resume upload field. |
 | **Email HR from this post** | Reads the post (or the text you selected), finds the HR email, role and company, writes an email → **Open in Gmail** → attach CV → Send. |
-| **Mark as applied** | Adds the job to **My applications** (status, search, CSV export). |
+| **Mark as applied** | Adds the job to **My applications** (status, search, CSV export, and CSV import from your own Excel/Sheets list: "Download sample CSV" shows the format). |
 
 Tip: on LinkedIn, click "…see more" on the post first, or select the post text, then click **Email HR from this post**.
 

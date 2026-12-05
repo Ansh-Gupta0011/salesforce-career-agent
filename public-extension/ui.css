@@ -56,7 +56,7 @@ label { display: grid; gap: 3px; color: var(--muted); }
 .notice { position: sticky; top: 0; padding: 10px 12px; border-radius: 8px; margin-bottom: 10px; }
 .notice.ok { background: color-mix(in srgb, var(--good) 15%, var(--bg)); }
 .notice.error { background: color-mix(in srgb, var(--bad) 15%, var(--bg)); }
-.toolbar { display: flex; gap: 8px; margin: 12px 0; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; align-items: center; }
 .toolbar input { max-width: 320px; }
 .apps { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
 .apps th, .apps td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
@@ -66,3 +66,6 @@ label { display: grid; gap: 3px; color: var(--muted); }
     .options main { padding: 16px; }
     .apps th:nth-child(4), .apps td:nth-child(4) { display: none; }
 }
+.csv-help { margin: 0 0 14px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.csv-help summary { cursor: pointer; font-weight: 600; }
+.csv-help table { margin: 8px 0; }

@@ -4,7 +4,7 @@
     const $ = id => document.getElementById(id);
     const MAX_CV_BYTES = 4 * 1024 * 1024;
     const NUMBER_FIELDS = ['totalExperienceYears', 'relevantExperienceYears', 'noticePeriodDays', 'currentCtcLpa', 'expectedCtcLpa'];
-    const STATUSES = ['Applied', 'Interview', 'Offer', 'Rejected', 'No reply'];
+    const STATUSES = ApplyStore.STATUSES;
 
     function notice(message, tone = 'ok') {
         const el = $('notice');
@@ -130,9 +130,29 @@
 
     $('app-export').addEventListener('click', async () => {
         const list = await ApplyStore.getApplications();
-        const rows = [['Date', 'Role', 'Company', 'How', 'Contact', 'Status', 'Link'],
+        const rows = [ApplyStore.CSV_COLUMNS,
             ...list.map(item => [item.date.slice(0, 10), item.title, item.company, item.channel, item.contact, item.status, item.url])];
         download(`applications-${new Date().toISOString().slice(0, 10)}.csv`, 'text/csv', ApplyStore.csv(rows));
+    });
+
+    $('app-sample').addEventListener('click', () => {
+        download('applications-sample.csv', 'text/csv', `${ApplyStore.SAMPLE_CSV}\n`);
+    });
+
+    $('app-import').addEventListener('change', async event => {
+        const file = event.target.files[0];
+        event.target.value = '';
+        if (!file) return;
+        if (file.size > 1024 * 1024) return notice('That file is larger than 1 MB.', 'error');
+        if (!/\.csv$/i.test(file.name)) return notice('Please choose a .csv file (in Excel: File → Save As → CSV).', 'error');
+        const { entries, errors } = ApplyStore.applicationsFromCsv(await file.text());
+        if (!entries.length) return notice(errors[0] || 'No applications found in that file.', 'error');
+        const { added, skipped } = await ApplyStore.importApplications(entries);
+        await renderApplications();
+        const parts = [`Imported ${added} application${added === 1 ? '' : 's'}.`];
+        if (skipped) parts.push(`${skipped} already in your list.`);
+        if (errors.length) parts.push(`${errors.length} row${errors.length === 1 ? '' : 's'} skipped: ${errors.slice(0, 3).join(' ')}${errors.length > 3 ? ' …' : ''}`);
+        notice(parts.join(' '), errors.length ? 'error' : 'ok');
     });
 
     // ---------- backup / restore / delete ----------
@@ -148,12 +168,14 @@
         try {
             const backup = JSON.parse(await file.text());
             if (backup.app !== 'apply-assistant') throw new Error('Not an Apply Assistant backup');
-            if (!window.confirm('Replace your current profile, CV and applications with this backup?')) return;
+            const parts = [backup.profile && 'profile', backup.cv?.base64 && 'CV', Array.isArray(backup.applications) && 'applications'].filter(Boolean);
+            if (!parts.length) throw new Error('The file has nothing to restore');
+            if (!window.confirm(`Replace your current ${parts.join(', ')} with the ones in this file?`)) return;
             if (backup.profile) await ApplyStore.saveProfile(backup.profile);
             if (backup.cv?.base64) await ApplyStore.saveCv(backup.cv);
             if (Array.isArray(backup.applications)) await ApplyStore.saveApplications(backup.applications);
-            await Promise.all([loadProfile(), renderCv()]);
-            notice('Backup restored.');
+            await Promise.all([loadProfile(), renderCv(), renderApplications()]);
+            notice(`Restored: ${parts.join(', ')}. Check the Profile tab and fill anything still empty.`);
         } catch (error) {
             notice(`Could not restore: ${error.message}`, 'error');
         }

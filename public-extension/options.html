@@ -77,7 +77,26 @@
             <div class="toolbar">
                 <input id="app-search" type="search" placeholder="Search role or company">
                 <button id="app-export" type="button">Export CSV</button>
+                <label class="file">Import CSV<input id="app-import" type="file" accept=".csv,text/csv"></label>
+                <button id="app-sample" type="button">Download sample CSV</button>
             </div>
+            <details class="csv-help">
+                <summary>Already tracking applications in Excel or Google Sheets? CSV format</summary>
+                <p>Save your sheet as <b>CSV</b> with these columns in the first row (same as "Export CSV"). Only <b>Role</b> and <b>Company</b> are required; leave the others empty if you don't know them.</p>
+                <table class="apps">
+                    <thead><tr><th>Column</th><th>What to put</th><th>Example</th></tr></thead>
+                    <tbody>
+                        <tr><td>Date</td><td>When you applied: YYYY-MM-DD or DD/MM/YYYY. Empty = today</td><td>2026-11-28</td></tr>
+                        <tr><td>Role *</td><td>Job title</td><td>Salesforce Developer</td></tr>
+                        <tr><td>Company *</td><td>Company name</td><td>Example Tech Pvt Ltd</td></tr>
+                        <tr><td>How</td><td>Where you applied</td><td>Email to HR, LinkedIn, Naukri</td></tr>
+                        <tr><td>Contact</td><td>HR email or name</td><td>hr@example.com</td></tr>
+                        <tr><td>Status</td><td>Applied, Interview, Offer, Rejected or No reply. Empty = Applied</td><td>Interview</td></tr>
+                        <tr><td>Link</td><td>Job post URL (starts with https://)</td><td>https://…/jobs/view/123</td></tr>
+                    </tbody>
+                </table>
+                <p class="muted">Rows already in your list (same link, or same role, company and date) are skipped, so importing twice is safe. Names like "Job title", "Company name", "URL" or "Stage" are understood too.</p>
+            </details>
             <table class="apps">
                 <thead><tr><th>Date</th><th>Role</th><th>Company</th><th>How</th><th>Status</th><th></th></tr></thead>
                 <tbody id="app-rows"></tbody>

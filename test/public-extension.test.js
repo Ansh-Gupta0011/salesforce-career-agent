@@ -128,3 +128,83 @@ it('manifest asks for the minimum: no host permissions, no network', () => {
     const scripts = ['popup.js', 'options.js', 'lib/store.js', 'lib/compose.js', 'lib/rules.js', 'lib/autofill.js'].map(read).join('\n');
     assert.doesNotMatch(scripts, /\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket/, 'no network calls anywhere');
 });
+
+function storeWindow() {
+    const win = new JSDOM('', { runScripts: 'outside-only' }).window;
+    const data = {};
+    win.chrome = { storage: { local: {
+        get: async key => ({ [key]: data[key] }),
+        set: async values => Object.assign(data, values),
+        remove: async key => { delete data[key]; },
+        clear: async () => { for (const key of Object.keys(data)) delete data[key]; }
+    } } };
+    win.eval(store);
+    return { win, data };
+}
+
+it('the sample CSV imports cleanly (it is the documented format)', () => {
+    const { win } = storeWindow();
+    const { entries, errors } = win.ApplyStore.applicationsFromCsv(win.ApplyStore.SAMPLE_CSV);
+    assert.equal(errors.length, 0);
+    assert.equal(entries.length, 3);
+    assert.equal(entries[2].title, 'Salesforce Consultant (LWC, Flows)', 'quoted comma kept');
+    assert.equal(entries[1].status, 'Interview');
+    assert.equal(entries[0].date.slice(0, 10), '2026-11-28');
+    assert.equal(entries[2].url, '');
+});
+
+it('CSV import: other header names, DD/MM/YYYY, our own export, and clear row errors', () => {
+    const { win } = storeWindow();
+    const { applicationsFromCsv, csv } = win.ApplyStore;
+    const text = '﻿Job Title;x\r\n'.replace(';x', ',Company Name,Stage,URL,Applied On') + '\r\n'
+        + 'Apex Dev,Acme,interview,https://a.example/1,05/11/2026\r\n'
+        + ',NoRole,Applied,,\r\n'
+        + 'QA,Beta,Hired,,\r\n'
+        + 'Ops,Gamma,,javascript:alert(1),31/02/2026\r\n'
+        + 'Ops,Gamma,,javascript:alert(1),\r\n';
+    const { entries, errors } = applicationsFromCsv(text);
+    assert.equal(entries.length, 2);
+    assert.equal(entries[0].status, 'Interview');
+    assert.equal(entries[0].date.slice(0, 10), '2026-11-05', 'Indian day/month order');
+    assert.equal(entries[1].url, '', 'only http(s) links are kept');
+    assert.equal(errors.length, 3);
+    assert.match(errors.join('\n'), /Row 3: Role and Company/);
+    assert.match(errors.join('\n'), /Row 4: status "Hired"/);
+    assert.match(errors.join('\n'), /Row 5: date "31\/02\/2026"/);
+
+    // What "Export CSV" writes comes back in unchanged (formula guard removed).
+    const exported = csv([win.ApplyStore.CSV_COLUMNS, ['2026-10-01', '=SUM(A1)', 'Co, Ltd', 'LinkedIn', '', 'Offer', '']]);
+    const back = applicationsFromCsv(exported).entries[0];
+    assert.equal(back.title, '=SUM(A1)');
+    assert.equal(back.company, 'Co, Ltd');
+
+    assert.match(applicationsFromCsv('Name,Phone\nA,1').errors[0], /at least Role and Company/);
+});
+
+it('importing the same CSV twice adds nothing the second time', async () => {
+    const { win, data } = storeWindow();
+    const { entries } = win.ApplyStore.applicationsFromCsv(win.ApplyStore.SAMPLE_CSV);
+    assert.deepEqual({ ...(await win.ApplyStore.importApplications(entries)) }, { added: 3, skipped: 0 });
+    assert.deepEqual({ ...(await win.ApplyStore.importApplications(entries)) }, { added: 0, skipped: 3 });
+    assert.equal(data.applications.length, 3);
+    assert.equal(data.applications[0].date.slice(0, 10), '2026-11-28', 'newest first');
+});
+
+it('agent profile → Apply Assistant file uses only known facts', async () => {
+    const { toApplyAssistantBackup } = await import('../src/scripts/extensionProfile.js');
+    const backup = toApplyAssistantBackup({
+        candidate: { fullName: 'Ravi K', email: 'r@x.org', phone: '999', currentRole: 'Salesforce Developer', totalExperienceYears: 1.8, salesforceExperienceYears: 1.8, qualification: 'MCA', noticePeriodDays: 30, expectedCtc: { minLpa: 6, maxLpa: 7, currency: 'INR' }, preferredLocations: ['Remote India', 'Jaipur'] },
+        skills: [{ name: 'Apex' }, { name: 'SOQL' }, { name: 'Apex' }],
+        cv: { name: 'cv.pdf', type: 'application/pdf', size: 3, base64: 'YWJj', savedAt: '2026-12-06T00:00:00.000Z' }
+    });
+    assert.equal(backup.app, 'apply-assistant');
+    assert.equal(backup.applications, undefined, 'restoring never wipes the application list');
+    assert.equal(backup.profile.city, 'Jaipur');
+    assert.equal(backup.profile.country, 'India');
+    assert.equal(backup.profile.primaryField, 'Salesforce');
+    assert.equal(backup.profile.expectedCtcLpa, 7);
+    assert.deepEqual(backup.profile.skills, ['Apex', 'SOQL']);
+    for (const unknown of ['linkedin', 'currentCompany', 'pincode', 'state', 'coverNote']) assert.equal(backup.profile[unknown], '', `${unknown} left blank`);
+    assert.equal(backup.profile.currentCtcLpa, null);
+    assert.equal(backup.cv.name, 'cv.pdf');
+});
