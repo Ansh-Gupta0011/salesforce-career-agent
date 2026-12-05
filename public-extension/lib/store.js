@@ -1,6 +1,6 @@
 /*
  * Apply Assistant — everything is kept in this browser only (chrome.storage.local).
- * Nothing is sent anywhere: the extension makes no network requests.
+ * Nothing is sent anywhere from here (the only network use is reading a pasted LinkedIn post, in popup.js).
  */
 (function defineStore(global) {
     'use strict';

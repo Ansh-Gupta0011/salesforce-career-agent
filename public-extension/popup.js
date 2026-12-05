@@ -1,6 +1,7 @@
 /*
  * Apply Assistant popup. Touches the current tab only when a button is
- * clicked (activeTab + scripting). No network requests, no accounts.
+ * clicked (activeTab + scripting). No accounts; the only network request is
+ * downloading a LinkedIn post whose link the user pastes (no cookies sent).
  */
 (function popup() {
     'use strict';
