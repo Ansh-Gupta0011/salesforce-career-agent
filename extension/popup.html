@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Career Agent</title>
+    <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+    <header>
+        <span class="mark" aria-hidden="true">SF</span>
+        <strong>Career Agent</strong>
+    </header>
+
+    <p id="status" class="muted" role="status">Connecting to your agent…</p>
+
+    <section id="job" hidden>
+        <div id="job-title" class="title"></div>
+        <div id="job-meta" class="muted small"></div>
+    </section>
+
+    <div class="actions">
+        <button id="fill" type="button" class="primary" disabled>Autofill this page</button>
+        <button id="cv" type="button" disabled>Attach CV</button>
+        <button id="applied" type="button" disabled>Mark as applied</button>
+        <button id="post" type="button" disabled>Email HR from this post</button>
+    </div>
+
+    <details id="paste">
+        <summary class="small">Or paste a post link</summary>
+        <label class="small">Post link (just paste it, everything fills in)<input id="paste-url" type="url" placeholder="https://www.linkedin.com/posts/…"></label>
+        <label class="small">Post text (optional, only if the link doesn't work)<textarea id="paste-text" rows="5" placeholder="We're hiring a Salesforce Developer… share your CV at hr@company.com"></textarea></label>
+        <button id="paste-check" type="button" disabled>Check post</button>
+    </details>
+
+    <section id="post-panel" hidden>
+        <div id="post-meta" class="small"></div>
+        <ul id="post-warnings" class="small"></ul>
+        <label class="small">Role<input id="post-title"></label>
+        <label class="small">Company<input id="post-company" placeholder="If the post names it"></label>
+        <label class="small">Send to (HR email)<select id="post-email-select" hidden></select><input id="post-email" type="email" placeholder="hr@company.com"></label>
+        <label class="small">HR person’s name (optional)<input id="post-recruiter"></label>
+        <button id="post-draft" type="button" class="primary">Create Gmail draft</button>
+        <button id="post-send" type="button" hidden>Send now</button>
+    </section>
+
+    <div id="result" class="small" role="status"></div>
+
+    <footer class="muted small">Never submits for you. Review every field, then submit on the site.</footer>
+
+    <script src="config.local.js"></script>
+    <script src="popup.js"></script>
+</body>
+</html>

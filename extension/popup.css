@@ -1,0 +1,48 @@
+:root {
+    color-scheme: light;
+    --bg: #fcfcfb;
+    --text: #0b0b0b;
+    --muted: #52514e;
+    --border: #e2e2de;
+    --accent: #2a78d6;
+    --good: #0ca30c;
+    --bad: #d03b3b;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        color-scheme: dark;
+        --bg: #1a1a19;
+        --text: #f0efec;
+        --muted: #c3c2b7;
+        --border: #383835;
+        --accent: #3987e5;
+    }
+}
+
+body { width: 300px; margin: 0; padding: 14px; background: var(--bg); color: var(--text); font: 13px/1.45 system-ui, -apple-system, 'Segoe UI', sans-serif; }
+header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.mark { background: var(--accent); color: #fff; border-radius: 6px; width: 24px; height: 24px; display: grid; place-items: center; font-size: 10px; font-weight: 700; }
+.muted { color: var(--muted); }
+.small { font-size: 12px; }
+.title { font-weight: 600; }
+section { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin: 8px 0; }
+.actions { display: grid; gap: 6px; margin: 10px 0; }
+button { font: inherit; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); cursor: pointer; text-align: left; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button:disabled { opacity: 0.5; cursor: default; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+#result { min-height: 1em; white-space: pre-line; }
+#result.ok::before { content: '✓ '; color: var(--good); font-weight: 700; }
+#result.error::before { content: '✕ '; color: var(--bad); font-weight: 700; }
+ul { margin: 4px 0 0; padding-left: 18px; }
+#paste { margin: 4px 0 10px; }
+#paste summary { cursor: pointer; color: var(--accent); }
+#paste[open] { display: grid; gap: 6px; }
+#paste label { display: grid; gap: 2px; color: var(--muted); }
+#paste input, #paste textarea { font: inherit; padding: 5px 7px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text); resize: vertical; }
+#post-panel { display: grid; gap: 6px; }
+#post-panel[hidden] { display: none; }
+#post-panel label { display: grid; gap: 2px; color: var(--muted); }
+#post-panel input, #post-panel select { font: inherit; padding: 5px 7px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text); }
+footer { border-top: 1px solid var(--border); padding-top: 8px; }

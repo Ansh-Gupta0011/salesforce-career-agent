@@ -1,0 +1,15 @@
+node_modules/
+.env
+logs/
+.DS_Store
+backups/
+uploads/
+secrets/
+client/dist/
+extension/config.local.js
+
+# Local research downloads (Nov 13), not part of the app
+/careers.js
+/jobs_1.json
+/jobs_2.json
+/salesforce-careers.html
