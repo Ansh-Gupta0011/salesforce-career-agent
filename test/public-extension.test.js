@@ -122,12 +122,16 @@ it('manifest asks for the minimum: no host permissions, no network', () => {
     assert.deepEqual(manifest.permissions.sort(), ['activeTab', 'scripting', 'storage']);
     assert.equal(manifest.host_permissions, undefined);
     assert.deepEqual(manifest.optional_host_permissions, ['https://*.linkedin.com/*', 'https://lnkd.in/*'], 'LinkedIn only, asked when a link is pasted');
-    assert.match(manifest.content_security_policy.extension_pages, /connect-src 'none'/);
+    assert.equal(manifest.content_security_policy.extension_pages, "script-src 'self'; object-src 'none'; connect-src https://*.linkedin.com https://lnkd.in", 'the only network access is LinkedIn');
     for (const file of [...Object.values(manifest.icons), manifest.action.default_popup, manifest.options_ui.page]) {
         assert.ok(fs.existsSync(new URL(`../public-extension/${file}`, import.meta.url)), `${file} exists`);
     }
-    const scripts = ['popup.js', 'options.js', 'lib/store.js', 'lib/compose.js', 'lib/rules.js', 'lib/autofill.js'].map(read).join('\n');
-    assert.doesNotMatch(scripts, /\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket/, 'no network calls anywhere');
+    const scripts = ['options.js', 'lib/store.js', 'lib/compose.js', 'lib/rules.js', 'lib/autofill.js', 'lib/linkedin.js'].map(read).join('\n');
+    assert.doesNotMatch(scripts, /\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket/, 'no network calls outside the popup');
+    const popupCode = read('popup.js');
+    assert.equal(popupCode.match(/\bfetch\(/g).length, 1, 'one fetch: the pasted LinkedIn link');
+    assert.match(popupCode, /credentials: 'omit'/, 'sends no cookies');
+    assert.doesNotMatch(popupCode, /XMLHttpRequest|sendBeacon|WebSocket/);
 });
 
 function storeWindow() {
@@ -210,7 +214,7 @@ it('agent profile → Apply Assistant file uses only known facts', async () => {
     assert.equal(backup.cv.name, 'cv.pdf');
 });
 
-function popupWindow({ granted = true, grant = true, loginWall = false } = {}) {
+function popupWindow({ granted = true, grant = true, loginWall = false, fetchHtml = null } = {}) {
     const html = read('popup.html').replace(/<script[^>]*><\/script>/g, '');
     const dom = new JSDOM(html, { runScripts: 'outside-only', url: 'chrome-extension://test/popup.html' });
     const win = dom.window;
@@ -239,7 +243,16 @@ function popupWindow({ granted = true, grant = true, loginWall = false } = {}) {
         }
     };
     win.close = () => {};
-    for (const source of [store, compose, read('popup.js')]) win.eval(source);
+    calls.fetched = [];
+    if (fetchHtml) {
+        win.fetch = async (url, options) => {
+            calls.fetched.push({ url, credentials: options.credentials });
+            const html = typeof fetchHtml === 'function' ? fetchHtml(url) : fetchHtml;
+            // lnkd.in short links redirect to the post on linkedin.com.
+            return { ok: true, url: url.startsWith('https://lnkd.in/') ? postUrl : url, text: async () => html };
+        };
+    }
+    for (const source of [store, compose, read('lib/linkedin.js'), read('popup.js')]) win.eval(source);
     return { win, calls, postUrl, session };
 }
 
@@ -330,4 +343,60 @@ it('accepts every kind of LinkedIn link people copy (app short links, country si
     $('paste-form').dispatchEvent(new win.Event('submit', { cancelable: true }));
     await until(() => /isn't a LinkedIn link/.test($('result').textContent));
     assert.equal(calls.created.length, 0);
+});
+
+const GUEST_POST = `<!doctype html><html><head>
+<meta property="og:description" content="We're hiring! Salesforce Developer at Nimbus Cloud…">
+<script type="application/ld+json">{"@context":"http://schema.org","@type":"SocialMediaPosting","author":{"@type":"Person","name":"Priya S"},
+"articleBody":"We're hiring a Salesforce Developer at Nimbus Cloud!\\n2+ years with Apex and LWC.\\nSend your CV to priya@nimbuscloud.io"}</script>
+<script>document.title = 'should never run'</script></head>
+<body><main><article data-test-id="main-feed-activity-card"><p class="attributed-text-segment-list__content">Body copy</p></article></main></body></html>`;
+
+it('reads a post from its page HTML: structured data, then post body, then a description with an email', () => {
+    const win = new JSDOM('', { runScripts: 'outside-only' }).window;
+    win.eval(read('lib/linkedin.js'));
+    const { postFromHtml } = win.ApplyLinkedIn;
+
+    const fromLd = postFromHtml(GUEST_POST);
+    assert.equal(fromLd.source, 'json-ld');
+    assert.match(fromLd.text, /priya@nimbuscloud\.io/);
+
+    const bodyOnly = postFromHtml(`<html><body><main><article data-test-id="main-feed-activity-card">
+        <p class="attributed-text-segment-list__content">Hiring Apex Developer at Orbit Labs<br>3 yrs exp<br>Mail: jobs@orbitlabs.dev</p>
+        </article><p class="attributed-text-segment-list__content">Another person's post, more posts section</p></main></body></html>`);
+    assert.equal(bodyOnly.source, 'body');
+    assert.match(bodyOnly.text, /Orbit Labs\n3 yrs exp\nMail: jobs@orbitlabs\.dev/);
+    assert.doesNotMatch(bodyOnly.text, /Another person/);
+
+    const metaOnly = postFromHtml('<html><head><meta property="og:description" content="Hiring LWC dev, share CV at hr@acme.io quickly please"></head><body></body></html>');
+    assert.equal(metaOnly.source, 'meta');
+
+    assert.equal(postFromHtml('<html><head><meta name="description" content="Log in or sign up to view. 1 billion members manage their professional identity."></head><body><form action="/uas/login-submit"></form></body></html>'), null, 'login page is not a post');
+    assert.equal(postFromHtml(''), null);
+});
+
+it('pasted link: fast path reads the HTML without opening any tab or sending cookies', async () => {
+    const { win, calls } = popupWindow({ fetchHtml: GUEST_POST });
+    const $ = id => win.document.getElementById(id);
+    await until(() => !$('main').hidden);
+    $('paste-url').value = 'https://lnkd.in/gAbC123';
+    $('paste-form').dispatchEvent(new win.Event('submit', { cancelable: true }));
+    await until(() => !$('post-panel').hidden, 3000);
+    assert.equal(calls.created.length, 0, 'no tab opened');
+    assert.deepEqual({ ...calls.fetched[0] }, { url: 'https://lnkd.in/gAbC123', credentials: 'omit' });
+    assert.equal($('post-email').value, 'priya@nimbuscloud.io');
+    assert.equal(win.document.title, 'Apply Assistant', "the post page's scripts never ran");
+});
+
+it('pasted link: when the HTML has no post (login needed) it falls back to the hidden tab', async () => {
+    const { win, calls, postUrl } = popupWindow({ fetchHtml: '<html><body><form action="/checkpoint/lg"></form></body></html>' });
+    const $ = id => win.document.getElementById(id);
+    await until(() => !$('main').hidden);
+    $('paste-url').value = postUrl;
+    $('paste-form').dispatchEvent(new win.Event('submit', { cancelable: true }));
+    await until(() => !$('post-panel').hidden);
+    assert.equal(calls.fetched.length, 1);
+    assert.equal(calls.created.length, 1, 'tab used as the fallback');
+    assert.deepEqual([...calls.removed], [9]);
+    assert.equal($('post-email').value, 'priya@nimbuscloud.io');
 });

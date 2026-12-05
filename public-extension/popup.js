@@ -138,18 +138,46 @@
     const LOGIN_WALL = /linkedin\.com\/(login|authwall|checkpoint|uas\/login|signup)/i;
     const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-    /** Opens the post in a hidden tab of the user's own Chrome, reads it, closes the tab. */
+    /**
+     * Fast path (about 1 second, no tab): download the post page's HTML and read
+     * the text from it. Public posts have it in the HTML. Sends no cookies, so
+     * LinkedIn sees an ordinary logged-out visit. null when that isn't enough.
+     */
+    async function fetchLinkedInPost(url) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 6000);
+        try {
+            const response = await fetch(url, { credentials: 'omit', redirect: 'follow', signal: controller.signal, headers: { Accept: 'text/html' } });
+            if (!response.ok || LOGIN_WALL.test(response.url || '')) return null;
+            if (!/(^|\.)linkedin\.com$/i.test(new URL(response.url || url).hostname)) return null;
+            const post = ApplyLinkedIn.postFromHtml(await response.text());
+            return post ? { text: post.text, url, from: 'link' } : null;
+        } catch {
+            return null; // offline, blocked or too slow: use the tab instead
+        } finally {
+            clearTimeout(timer);
+        }
+    }
+
+    /** Fast path first; otherwise open the post in a hidden tab (needs you logged in). */
     async function readLinkedInPost(url) {
+        return (await fetchLinkedInPost(url)) || readInBackgroundTab(url);
+    }
+
+    /** Opens the post in a hidden tab of the user's own Chrome, reads it, closes the tab. */
+    async function readInBackgroundTab(url) {
+        show('Opening the post in a hidden tab… (a few seconds)');
         const tab = await chrome.tabs.create({ url, active: false });
         try {
-            const deadline = Date.now() + 20000;
+            const deadline = Date.now() + 15000;
             let best = null;
             while (Date.now() < deadline) {
-                await wait(1200);
+                await wait(400);
                 const current = await chrome.tabs.get(tab.id).catch(() => null);
                 if (!current) throw new Error('The LinkedIn tab was closed before the post loaded.');
                 if (LOGIN_WALL.test(current.url || '')) throw new Error('LinkedIn asked you to log in. Log in to LinkedIn in Chrome once, then paste the link again.');
-                if (current.status !== 'complete') continue;
+                // Read as soon as the post is on the page; don't wait for every image and script.
+                if (!/^https:\/\/([a-z0-9-]+\.)*linkedin\.com\//i.test(current.url || '')) continue;
                 let page;
                 try {
                     await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['lib/rules.js', 'lib/autofill.js'] });
@@ -192,7 +220,7 @@
         try {
             const link = linkedInLink(value);
             if (link) {
-                show('Opening the post in the background and reading it… (about 5–10 seconds)');
+                show('Reading the post…');
                 showPost(await readLinkedInPost(link));
             } else if (/^https?:\/\//i.test(value) && !/\s/.test(value)) {
                 throw new Error(`That isn't a LinkedIn link (${value.slice(0, 60)}). For other sites, open the page and click "Email HR from this post", or paste the post text here.`);

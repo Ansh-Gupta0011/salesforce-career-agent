@@ -14,7 +14,7 @@ Apply Assistant is a Chrome extension that helps you fill job application forms,
 ## Where it is stored
 
 Everything is stored **only on your device**, in Chrome's extension storage (`chrome.storage.local`).
-There is no server and no account. The extension makes **no network requests** (its pages forbid them), so nothing you enter is sent to the developer or anyone else.
+There is no server and no account. Nothing you enter is sent to the developer or anyone else. The **only** network request the extension can make is to LinkedIn (`linkedin.com`, `lnkd.in`; its pages block every other address), and only when you paste a LinkedIn post link and click Read: it downloads that one public post page, **without your cookies**, to read the post text. If that page needs a login, it opens the post in a hidden tab of your own browser instead, reads it and closes the tab.
 
 When you click **Open in Gmail** or **Other email app**, the email text you wrote is passed to Gmail or your email app in the address it opens, so you can review and send it yourself.
 
