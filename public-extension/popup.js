@@ -132,8 +132,9 @@
 
     // ---------- paste a LinkedIn post link ----------
 
-    const LINKEDIN = /^https:\/\/(www\.)?linkedin\.com\//i;
-    const LINKEDIN_ACCESS = { origins: ['https://www.linkedin.com/*', 'https://linkedin.com/*'] };
+    // www., in., m. … linkedin.com and the app's lnkd.in short links.
+    const LINKEDIN_HOST = /(^|\.)linkedin\.com$|^lnkd\.in$/i;
+    const LINKEDIN_ACCESS = { origins: ['https://*.linkedin.com/*', 'https://lnkd.in/*'] };
     const LOGIN_WALL = /linkedin\.com\/(login|authwall|checkpoint|uas\/login|signup)/i;
     const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -168,17 +169,33 @@
         }
     }
 
-    const isLinkedInLink = value => LINKEDIN.test(value) && !/\s/.test(value);
+    /**
+     * The LinkedIn link in what was pasted (https), or null. Accepts a bare link or a
+     * short share message around it ("Check out this post: https://lnkd.in/…").
+     */
+    function linkedInLink(value) {
+        const found = String(value).match(/(?:https?:\/\/)?(?:[a-z0-9-]+\.)*(?:linkedin\.com|lnkd\.in)\/[^\s<>"']*/i);
+        if (!found || String(value).replace(found[0], '').trim().length > 120) return null;
+        try {
+            const url = new URL(/^https?:/i.test(found[0]) ? found[0] : `https://${found[0]}`);
+            if (!LINKEDIN_HOST.test(url.hostname)) return null;
+            url.protocol = 'https:';
+            return url.href;
+        } catch {
+            return null;
+        }
+    }
     const pending = chrome.storage.session; // cleared when Chrome closes
 
     async function checkPasted(value) {
         $('paste-check').disabled = true;
         try {
-            if (isLinkedInLink(value)) {
+            const link = linkedInLink(value);
+            if (link) {
                 show('Opening the post in the background and reading it… (about 5–10 seconds)');
-                showPost(await readLinkedInPost(value));
+                showPost(await readLinkedInPost(link));
             } else if (/^https?:\/\//i.test(value) && !/\s/.test(value)) {
-                throw new Error('Only LinkedIn post links can be read. For other sites, open the page and click "Email HR from this post".');
+                throw new Error(`That isn't a LinkedIn link (${value.slice(0, 60)}). For other sites, open the page and click "Email HR from this post", or paste the post text here.`);
             } else if (value.length >= 20) {
                 showPost({ text: value.slice(0, 12000), url: '', from: 'paste' });
             } else {
@@ -194,7 +211,7 @@
     function onRead() {
         const value = $('paste-url').value.trim();
         if (!value) return show('Paste the post link first.', 'error');
-        if (!isLinkedInLink(value)) return checkPasted(value);
+        if (!linkedInLink(value)) return checkPasted(value);
         // Remember the link: on macOS Chrome's permission prompt can close this popup.
         pending.set({ pendingPostUrl: value });
         // Must be called straight from the click. Asked only once (Chrome: "Read your data on linkedin.com").
@@ -212,7 +229,7 @@
     // Pasting a link is enough once LinkedIn access was given (the first time needs a click on Read).
     $('paste-url').addEventListener('paste', () => setTimeout(async () => {
         const value = $('paste-url').value.trim();
-        if (!isLinkedInLink(value)) return;
+        if (!linkedInLink(value)) return;
         if (await chrome.permissions.contains(LINKEDIN_ACCESS)) checkPasted(value);
         else show('Click Read. The first time, Chrome asks to let Apply Assistant read linkedin.com.');
     }, 0));

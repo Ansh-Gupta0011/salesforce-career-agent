@@ -121,7 +121,7 @@ it('manifest asks for the minimum: no host permissions, no network', () => {
     const manifest = JSON.parse(read('manifest.json'));
     assert.deepEqual(manifest.permissions.sort(), ['activeTab', 'scripting', 'storage']);
     assert.equal(manifest.host_permissions, undefined);
-    assert.deepEqual(manifest.optional_host_permissions, ['https://www.linkedin.com/*', 'https://linkedin.com/*'], 'LinkedIn only, asked when a link is pasted');
+    assert.deepEqual(manifest.optional_host_permissions, ['https://*.linkedin.com/*', 'https://lnkd.in/*'], 'LinkedIn only, asked when a link is pasted');
     assert.match(manifest.content_security_policy.extension_pages, /connect-src 'none'/);
     for (const file of [...Object.values(manifest.icons), manifest.action.default_popup, manifest.options_ui.page]) {
         assert.ok(fs.existsSync(new URL(`../public-extension/${file}`, import.meta.url)), `${file} exists`);
@@ -288,7 +288,7 @@ it('pasted link: LinkedIn login wall and refused access give clear messages; non
 
     $('paste-url').value = 'https://evil.example/post';
     $('paste-form').dispatchEvent(new popup.win.Event('submit', { cancelable: true }));
-    await until(() => /Only LinkedIn post links/.test($('result').textContent));
+    await until(() => /isn't a LinkedIn link/.test($('result').textContent));
     assert.equal(popup.calls.created.length, 0);
 });
 
@@ -302,4 +302,32 @@ it('pasted post text (no link) fills the email without opening anything', async 
     assert.equal($('post-email').value, 'jobs@orbitlabs.dev');
     assert.equal(calls.created.length, 0);
     assert.equal(calls.requested, 0);
+});
+
+it('accepts every kind of LinkedIn link people copy (app short links, country sites, share text)', async () => {
+    const cases = [
+        ['https://lnkd.in/gAbC123', 'https://lnkd.in/gAbC123'],
+        ['https://in.linkedin.com/posts/priya_hiring-activity-1', 'https://in.linkedin.com/posts/priya_hiring-activity-1'],
+        ['http://linkedin.com/feed/update/urn:li:activity:7123', 'https://linkedin.com/feed/update/urn:li:activity:7123'],
+        ['www.linkedin.com/posts/x-activity-2?utm_source=share', 'https://www.linkedin.com/posts/x-activity-2?utm_source=share'],
+        ['Check out this post on LinkedIn: https://lnkd.in/dXyZ9 ', 'https://lnkd.in/dXyZ9'],
+        ['  https://m.linkedin.com/posts/abc  ', 'https://m.linkedin.com/posts/abc']
+    ];
+    for (const [pasted, opened] of cases) {
+        const { win, calls } = popupWindow();
+        const $ = id => win.document.getElementById(id);
+        await until(() => !$('main').hidden);
+        $('paste-url').value = pasted;
+        $('paste-form').dispatchEvent(new win.Event('submit', { cancelable: true }));
+        await until(() => calls.created.length > 0 || /isn't/.test($('result').textContent));
+        assert.equal(calls.created[0]?.url, opened, pasted);
+    }
+    // Look-alike domains are not LinkedIn.
+    const { win, calls } = popupWindow();
+    const $ = id => win.document.getElementById(id);
+    await until(() => !$('main').hidden);
+    $('paste-url').value = 'https://linkedin.com.evil.example/posts/1';
+    $('paste-form').dispatchEvent(new win.Event('submit', { cancelable: true }));
+    await until(() => /isn't a LinkedIn link/.test($('result').textContent));
+    assert.equal(calls.created.length, 0);
 });

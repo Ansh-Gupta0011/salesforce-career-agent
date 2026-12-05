@@ -37,7 +37,7 @@ Open source: https://github.com/Ansh-Gupta0011/salesforce-career-agent
 - **activeTab justification:** Fills or reads only the tab the user is on, and only when they click a button in the popup.
 - **scripting justification:** Injects the form-filling / post-reading script into that tab when the user clicks.
 - **storage justification:** Saves the user's profile, CV and applications list locally in their browser.
-- **Optional host permission (linkedin.com) justification:** Requested only when the user pastes a LinkedIn post link and clicks Read. The extension opens that one post in a background tab of the user's own browser, reads the post text to find the HR email and role, and closes the tab. Nothing is sent anywhere.
+- **Optional host permissions (*.linkedin.com, lnkd.in — LinkedIn's own short links) justification:** Requested only when the user pastes a LinkedIn post link and clicks Read. The extension opens that one post in a background tab of the user's own browser, reads the post text to find the HR email and role, and closes the tab. Nothing is sent anywhere.
 - **Remote code:** No, all code is in the package.
 - **Data usage:** Collects "Personally identifiable information" and "Personal communications"? No: data is stored locally only and never transmitted. Tick: "I do not sell or transfer user data to third parties", "I do not use or transfer user data for purposes unrelated to the item's single purpose", "I do not use or transfer user data to determine creditworthiness or for lending purposes".
 - **Privacy policy URL:** https://github.com/Ansh-Gupta0011/salesforce-career-agent/blob/main/public-extension/PRIVACY.md

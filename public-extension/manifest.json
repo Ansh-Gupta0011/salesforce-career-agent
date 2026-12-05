@@ -2,7 +2,7 @@
     "manifest_version": 3,
     "name": "Apply Assistant – Job Form Autofill & HR Email",
     "short_name": "Apply Assistant",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "description": "Fill job applications in one click, attach your CV, and email HR from hiring posts. Your data stays in your browser.",
     "permissions": [
         "activeTab",
@@ -32,7 +32,7 @@
         "extension_pages": "script-src 'self'; object-src 'none'; connect-src 'none'"
     },
     "optional_host_permissions": [
-        "https://www.linkedin.com/*",
-        "https://linkedin.com/*"
+        "https://*.linkedin.com/*",
+        "https://lnkd.in/*"
     ]
 }
