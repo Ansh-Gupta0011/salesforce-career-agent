@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { google } from 'googleapis';
 import { env } from '../../config/env.js';
 import { createLogger } from '../../utils/logger.js';
-import { createTokenStore } from './tokenStore.js';
+import { createDbTokenStore, createTokenStore } from './tokenStore.js';
 
 /*
  * Google OAuth2 for the user's own Gmail.
@@ -47,7 +47,9 @@ function createOAuthClient() {
 }
 
 function tokenStore() {
-    return createTokenStore({ hexKey: env.TOKEN_ENCRYPTION_KEY });
+    return env.STORAGE === 'mongo'
+        ? createDbTokenStore({ hexKey: env.TOKEN_ENCRYPTION_KEY })
+        : createTokenStore({ hexKey: env.TOKEN_ENCRYPTION_KEY });
 }
 
 export function createAuthUrl() {

@@ -1,0 +1,34 @@
+# Render blueprint: https://render.com/docs/blueprint-spec
+# Secrets are NOT in this file (sync: false) — paste them in Render from secrets/render.env
+# (made by `npm run cloud:prepare`).
+services:
+  - type: web
+    name: salesforce-career-agent
+    runtime: node
+    plan: free            # free sleeps after 15 min without visits: keep it awake (see docs/DEPLOY.md) or use "starter"
+    region: singapore     # closest to India
+    buildCommand: npm ci && npm run build
+    startCommand: node src/server.js
+    healthCheckPath: /health
+    autoDeploy: true      # every git push to main redeploys
+    envVars:
+      - { key: NODE_ENV, value: production }
+      - { key: NODE_VERSION, value: "22" }
+      - { key: HOST, value: 0.0.0.0 }
+      - { key: SERVE_CLIENT, value: "true" }
+      - { key: STORAGE, value: mongo }
+      - { key: TRUST_PROXY, value: "true" }
+      - { key: TZ, value: Asia/Kolkata }
+      - { key: SCHEDULER_ENABLED, value: "true" }
+      - { key: MONGODB_URI, sync: false }
+      - { key: APP_URL, sync: false }
+      - { key: APP_PASSWORD, sync: false }
+      - { key: SESSION_SECRET, sync: false }
+      - { key: TOKEN_ENCRYPTION_KEY, sync: false }
+      - { key: EXTENSION_TOKEN, sync: false }
+      - { key: GOOGLE_CLIENT_ID, sync: false }
+      - { key: GOOGLE_CLIENT_SECRET, sync: false }
+      - { key: GOOGLE_REDIRECT_URI, sync: false }
+      - { key: LLM_PROVIDER, sync: false }
+      - { key: LLM_API_KEY, sync: false }
+      - { key: LLM_MODEL, sync: false }

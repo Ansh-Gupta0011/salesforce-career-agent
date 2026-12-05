@@ -26,13 +26,23 @@ export function hasValidExtensionToken(req, expected = process.env.EXTENSION_TOK
     return crypto.timingSafeEqual(Buffer.from(provided), Buffer.from(expected));
 }
 
+/** The deployed dashboard's own address (APP_URL), when hosted in the cloud. */
+export function isAppOrigin(origin, appUrl = process.env.APP_URL) {
+    if (!appUrl) return false;
+    try {
+        return new URL(appUrl).origin === origin;
+    } catch {
+        return false;
+    }
+}
+
 export function requireLocalClient(req, res, next) {
     if (SAFE_METHODS.has(req.method)) return next();
 
     const origin = req.get('origin');
     const extension = origin && EXTENSION_ORIGIN.test(origin);
 
-    if (origin && !LOCAL_ORIGIN.test(origin) && !(extension && hasValidExtensionToken(req))) {
+    if (origin && !LOCAL_ORIGIN.test(origin) && !isAppOrigin(origin) && !(extension && hasValidExtensionToken(req))) {
         return res.status(403).json({ success: false, message: 'Cross-origin requests are not allowed' });
     }
 

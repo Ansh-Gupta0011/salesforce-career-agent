@@ -1,4 +1,4 @@
-import fs from 'node:fs/promises';
+import { readStored } from '../services/storage/fileStore.js';
 import express from 'express';
 import { Application, Job } from '../models/index.js';
 import { canonicalizeUrl } from '../models/Job.js';
@@ -122,7 +122,7 @@ router.get('/cv', async (req, res, next) => {
         const { candidate } = await loadCandidateContext();
         const cv = candidate.cv;
         if (!cv?.storagePath) throw fail(404, 'No CV uploaded');
-        const content = await fs.readFile(cv.storagePath);
+        const content = await readStored(cv.storagePath);
         res.json({ success: true, fileName: cv.fileName || 'CV.pdf', mimeType: 'application/pdf', base64: content.toString('base64') });
     } catch (error) {
         next(error.code === 'ENOENT' ? fail(404, 'Stored CV file is missing; upload it again') : error);

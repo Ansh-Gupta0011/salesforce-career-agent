@@ -1,4 +1,4 @@
-import fs from 'node:fs/promises';
+import { readStored } from '../storage/fileStore.js';
 import { env as defaultEnv } from '../../config/env.js';
 import { Application, AgentExecution, HRContact, Job, Outreach } from '../../models/index.js';
 import { buildRawEmail } from '../../outreach/mime.js';
@@ -58,7 +58,7 @@ async function upsertApplication({ job, candidate, status, toEmail, note, nextFo
     return application;
 }
 
-export async function checkReadiness({ candidate, gmail, dryRun, readFile = fs.readFile, gmailStatus }) {
+export async function checkReadiness({ candidate, gmail, dryRun, readFile = readStored, gmailStatus }) {
     const problems = [...profileProblems(candidate)];
     const cv = await loadCv(candidate, readFile);
     if (cv.problem) problems.push(cv.problem);
@@ -80,7 +80,7 @@ export async function runOutreach({
     resolver,
     sleep = defaultSleep,
     random = Math.random,
-    readFile = fs.readFile,
+    readFile = readStored,
     trigger = 'manual',
     // User picked one job ("Draft email for this job"): ignore the recommendation
     // threshold, always DRAFT (never send), keep every other safety rule.

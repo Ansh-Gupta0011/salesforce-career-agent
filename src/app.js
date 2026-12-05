@@ -1,3 +1,4 @@
+import { requireLogin, sessionRouter } from './middleware/login.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
@@ -34,6 +35,8 @@ export function createApp({ serveClient = process.env.SERVE_CLIENT === 'true' } 
     const clientAvailable = serveClient && fs.existsSync(path.join(CLIENT_DIST, 'index.html'));
 
     app.disable('x-powered-by');
+    // Behind a cloud load balancer: real client IPs (rate limits) and https (secure cookies).
+    if (env.TRUST_PROXY) app.set('trust proxy', 1);
     app.use(express.json({ limit: '1mb' }));
 
     app.use((req, res, next) => {
@@ -77,6 +80,8 @@ export function createApp({ serveClient = process.env.SERVE_CLIENT === 'true' } 
     app.use(['/api/settings/runs', '/api/posts/draft', '/api/outreach/run', '/api/outreach/sync', '/api/outreach/preview', '/api/analysis/rescore'], (req, res, next) => (req.method === 'POST' ? heavy(req, res, next) : next()));
 
     app.use('/api', requireLocalClient);
+    app.use('/api/session', sessionRouter());
+    app.use('/api', requireLogin());
     app.use('/api/jobs', jobsRouter);
     app.use('/api/auth', authRouter);
     app.use('/api/stats', statsRouter);

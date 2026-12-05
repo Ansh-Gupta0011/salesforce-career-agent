@@ -16,6 +16,8 @@ async function request(path, { method = 'GET', body, headers = {}, timeout = DEF
             signal: controller.signal
         });
         const data = await res.json().catch(() => ({}));
+        // Cloud login expired or missing: the app shows the login screen.
+        if (res.status === 401 && data.code === 'login_required') window.dispatchEvent(new Event('career-agent:login-required'));
 
         return { ok: res.ok, status: res.status, body: data };
     } catch (error) {

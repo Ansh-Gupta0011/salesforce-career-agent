@@ -88,7 +88,26 @@ const envSchema = z.object({
     SCHEDULER_ENABLED: z
         .enum(['true', 'false'])
         .default('false')
-        .transform(value => value === 'true')
+        .transform(value => value === 'true'),
+
+    // Cloud deployment. On a Mac none of these are needed.
+    HOST: z.string().default('127.0.0.1'),
+    // Public address of the deployed app, e.g. https://career-agent.onrender.com
+    APP_URL: optionalString,
+    // Dashboard login. Required in production; optional (off) locally.
+    APP_PASSWORD: optionalString,
+    SESSION_SECRET: optionalString,
+    // Where the CV and Gmail login are kept: local files, or the database (cloud disks are wiped on restart).
+    STORAGE: z.enum(['disk', 'mongo']).default('disk'),
+    TRUST_PROXY: z.enum(['true', 'false']).default('false').transform(value => value === 'true')
+}).superRefine((value, ctx) => {
+    if (value.NODE_ENV !== 'production') return;
+    if (!value.APP_PASSWORD || value.APP_PASSWORD.length < 10) {
+        ctx.addIssue({ code: 'custom', path: ['APP_PASSWORD'], message: 'Set a dashboard password of at least 10 characters in production' });
+    }
+    if (!value.SESSION_SECRET || value.SESSION_SECRET.length < 32) {
+        ctx.addIssue({ code: 'custom', path: ['SESSION_SECRET'], message: 'Set SESSION_SECRET (at least 32 random characters) in production' });
+    }
 });
 
 const parsed = envSchema.safeParse(process.env);

@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import StoredFile from '../../models/StoredFile.js';
 
 /*
  * Stores the Gmail OAuth token encrypted at rest (AES-256-GCM).
@@ -47,6 +48,25 @@ export function decrypt(envelope, hexKey) {
     ]);
 
     return JSON.parse(plain.toString('utf8'));
+}
+
+/** Same encrypted envelope, kept in the database (STORAGE=mongo, for cloud hosting). */
+export function createDbTokenStore({ hexKey, key = 'gmail-token' } = {}) {
+    return {
+        filePath: `db:${key}`,
+        async load() {
+            const file = await StoredFile.findOne({ key }).lean();
+            if (!file) return null;
+            return decrypt(JSON.parse(Buffer.from(file.data.buffer ?? file.data).toString('utf8')), hexKey);
+        },
+        async save(tokens) {
+            const data = Buffer.from(JSON.stringify(encrypt(tokens, hexKey)), 'utf8');
+            await StoredFile.updateOne({ key }, { $set: { data, contentType: 'application/json', size: data.length } }, { upsert: true });
+        },
+        async clear() {
+            await StoredFile.deleteOne({ key });
+        }
+    };
 }
 
 export function createTokenStore({ hexKey, filePath = DEFAULT_PATH } = {}) {

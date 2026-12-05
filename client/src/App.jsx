@@ -1,4 +1,7 @@
+import { useEffect, useState } from 'react';
 import { NavLink, Route, Routes } from 'react-router-dom';
+import { apiGet, apiSend } from './api/client.js';
+import Login from './pages/Login.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import JobsPage from './pages/JobsPage.jsx';
 import JobDetails from './pages/JobDetails.jsx';
@@ -23,6 +26,26 @@ const NAV = [
 ];
 
 export default function App() {
+    // null = checking; the login screen only appears when the server requires it (cloud).
+    const [session, setSession] = useState(null);
+
+    useEffect(() => {
+        apiGet('/session/status').then(result => setSession(result.ok ? result.body : { loginRequired: false, loggedIn: true }));
+        const onLogout = () => setSession(current => ({ ...(current || {}), loginRequired: true, loggedIn: false }));
+        window.addEventListener('career-agent:login-required', onLogout);
+        return () => window.removeEventListener('career-agent:login-required', onLogout);
+    }, []);
+
+    if (!session) return null;
+    if (session.loginRequired && !session.loggedIn) {
+        return <Login onLoggedIn={() => setSession({ loginRequired: true, loggedIn: true })} />;
+    }
+
+    const logout = async () => {
+        await apiSend('POST', '/session/logout', {});
+        setSession({ loginRequired: true, loggedIn: false });
+    };
+
     return (
         <div className="shell">
             <aside className="sidebar">
@@ -43,6 +66,7 @@ export default function App() {
                         </NavLink>
                     ))}
                 </nav>
+                {session.loginRequired && <button type="button" className="btn logout" onClick={logout}>Log out</button>}
             </aside>
 
             <main className="content">

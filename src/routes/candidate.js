@@ -1,3 +1,5 @@
+import { env } from '../config/env.js';
+import { DB_PREFIX, readStored, saveToDb } from '../services/storage/fileStore.js';
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -158,10 +160,14 @@ router.post('/cv', express.raw({ type: 'application/pdf', limit: MAX_CV_BYTES })
         const sha256 = crypto.createHash('sha256').update(buffer).digest('hex');
         // Never trust the client's file name for the path; keep a cleaned copy for display only.
         const displayName = String(req.get('x-file-name') || 'cv.pdf').replace(/[^\w.\- ]+/g, '_').slice(0, 100);
-        const storagePath = path.join(CV_DIR, `cv-${sha256.slice(0, 16)}.pdf`);
-
-        await fs.mkdir(CV_DIR, { recursive: true, mode: 0o700 });
-        await fs.writeFile(storagePath, buffer, { mode: 0o600 });
+        let storagePath;
+        if (env.STORAGE === 'mongo') {
+            storagePath = await saveToDb(`cv-${sha256.slice(0, 16)}`, buffer, 'application/pdf');
+        } else {
+            storagePath = path.join(CV_DIR, `cv-${sha256.slice(0, 16)}.pdf`);
+            await fs.mkdir(CV_DIR, { recursive: true, mode: 0o700 });
+            await fs.writeFile(storagePath, buffer, { mode: 0o600 });
+        }
 
         const candidate = await activeCandidate();
         candidate.cv = {
@@ -186,8 +192,14 @@ router.get('/cv', async (req, res, next) => {
         const candidate = await Candidate.findOne({ isActive: true }).lean();
         const storagePath = candidate?.cv?.storagePath;
 
-        if (!storagePath || !storagePath.startsWith(CV_DIR)) throw fail(404, 'No CV uploaded');
+        if (!storagePath || !(storagePath.startsWith(CV_DIR) || storagePath.startsWith(DB_PREFIX))) throw fail(404, 'No CV uploaded');
 
+        if (storagePath.startsWith(DB_PREFIX)) {
+            const content = await readStored(storagePath).catch(() => null);
+            if (!content) throw fail(404, 'Stored CV file is missing; upload it again');
+            res.attachment(candidate.cv.fileName || 'cv.pdf').type('application/pdf').send(content);
+            return;
+        }
         res.download(storagePath, candidate.cv.fileName || 'cv.pdf');
     } catch (error) {
         next(error);

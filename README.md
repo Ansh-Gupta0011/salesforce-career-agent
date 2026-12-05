@@ -15,6 +15,8 @@ Jobs on LinkedIn/Naukri/Indeed are never auto-applied. A Chrome extension fills 
 Everything runs on your Mac. Your data stays in your local MongoDB; only job descriptions (never your CV) are sent to the AI provider, if one is configured.
 
 > **Full guide:** [docs/GUIDE.md](docs/GUIDE.md) covers how every part works, which code does what, and every command.
+>
+> **Run it in the cloud (24/7, with a password login):** [docs/DEPLOY.md](docs/DEPLOY.md) (Render + MongoDB Atlas).
 
 ---
 

@@ -11,8 +11,9 @@ async function startServer() {
 
     const app = createApp();
 
-    const server = app.listen(env.PORT, '127.0.0.1', () => {
-        const url = `http://localhost:${env.PORT}`;
+    // Mac: 127.0.0.1 only. Cloud: HOST=0.0.0.0 behind the host's https proxy (login required).
+    const server = app.listen(env.PORT, env.HOST, () => {
+        const url = env.APP_URL || `http://localhost:${env.PORT}`;
         log.info(`Career Agent running at ${url}${process.env.SERVE_CLIENT === 'true' ? ' (dashboard included)' : ''}`);
     });
 

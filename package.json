@@ -21,7 +21,10 @@
     "client:dev": "npm --prefix client run dev",
     "client:build": "npm --prefix client run build",
     "app": "npm run client:build && SERVE_CLIENT=true node src/server.js",
-    "autostart": "node src/scripts/autostart.js"
+    "autostart": "node src/scripts/autostart.js",
+    "cloud:prepare": "node src/scripts/cloudPrepare.js",
+    "cloud:migrate": "node src/scripts/cloudMigrate.js",
+    "build": "npm ci --prefix client --include=dev && npm run client:build"
   },
   "keywords": [],
   "author": "",
