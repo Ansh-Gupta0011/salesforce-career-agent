@@ -26,11 +26,13 @@ Works on its own: **no server, no account, no network requests**. Everything sta
 | **Email HR from this post** | Reads the post (or the text you selected), finds the HR email, role and company, writes an email → **Open in Gmail** → attach CV → Send. |
 | **Mark as applied** | Adds the job to **My applications** (status, search, CSV export, and CSV import from your own Excel/Sheets list: "Download sample CSV" shows the format). |
 
-Tip: on LinkedIn, click "…see more" on the post first, or select the post text, then click **Email HR from this post**.
+**Just paste a link:** paste a LinkedIn post link into the box at the top of the popup and click **Read**. It opens the post in a hidden tab, reads it, closes the tab and writes the email (the first time, Chrome asks to allow linkedin.com; you must be logged in to LinkedIn). You can also paste the post text itself.
+
+Tip: on an open post, click "…see more" first, or select the post text, then click **Email HR from this post**.
 
 ## Privacy
 
-See [PRIVACY.md](PRIVACY.md). Permissions: `activeTab`, `scripting`, `storage` only.
+See [PRIVACY.md](PRIVACY.md). Permissions: `activeTab`, `scripting`, `storage`, plus `linkedin.com` only if you use "paste a link" (asked at that moment).
 
 ## Development
 

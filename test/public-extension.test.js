@@ -121,6 +121,7 @@ it('manifest asks for the minimum: no host permissions, no network', () => {
     const manifest = JSON.parse(read('manifest.json'));
     assert.deepEqual(manifest.permissions.sort(), ['activeTab', 'scripting', 'storage']);
     assert.equal(manifest.host_permissions, undefined);
+    assert.deepEqual(manifest.optional_host_permissions, ['https://www.linkedin.com/*', 'https://linkedin.com/*'], 'LinkedIn only, asked when a link is pasted');
     assert.match(manifest.content_security_policy.extension_pages, /connect-src 'none'/);
     for (const file of [...Object.values(manifest.icons), manifest.action.default_popup, manifest.options_ui.page]) {
         assert.ok(fs.existsSync(new URL(`../public-extension/${file}`, import.meta.url)), `${file} exists`);
@@ -207,4 +208,98 @@ it('agent profile → Apply Assistant file uses only known facts', async () => {
     for (const unknown of ['linkedin', 'currentCompany', 'pincode', 'state', 'coverNote']) assert.equal(backup.profile[unknown], '', `${unknown} left blank`);
     assert.equal(backup.profile.currentCtcLpa, null);
     assert.equal(backup.cv.name, 'cv.pdf');
+});
+
+function popupWindow({ granted = true, grant = true, loginWall = false } = {}) {
+    const html = read('popup.html').replace(/<script[^>]*><\/script>/g, '');
+    const dom = new JSDOM(html, { runScripts: 'outside-only', url: 'chrome-extension://test/popup.html' });
+    const win = dom.window;
+    const calls = { created: [], removed: [], requested: 0 };
+    const local = { profile };
+    const session = {};
+    const postUrl = 'https://www.linkedin.com/posts/priya_hiring-activity-1';
+    win.chrome = {
+        storage: {
+            local: { get: async key => ({ [key]: local[key] }), set: async values => Object.assign(local, values), remove: async () => {}, clear: async () => {} },
+            session: { get: async key => ({ [key]: session[key] }), set: async values => Object.assign(session, values), remove: async key => { delete session[key]; } }
+        },
+        runtime: { getURL: path => `chrome-extension://test/${path}` },
+        tabs: {
+            query: async () => [{ id: 1, url: 'https://example.org/' }],
+            create: async options => { calls.created.push(options); return { id: 9 }; },
+            get: async () => ({ id: 9, status: 'complete', url: loginWall ? 'https://www.linkedin.com/authwall?x=1' : postUrl }),
+            remove: async id => { calls.removed.push(id); }
+        },
+        scripting: {
+            executeScript: async ({ files }) => (files ? [] : [{ result: { from: 'post', url: postUrl, text: "We're hiring a Salesforce Developer at Nimbus Cloud! 2+ years with Apex and LWC. Send your CV to priya@nimbuscloud.io" } }])
+        },
+        permissions: {
+            contains: async () => granted,
+            request: async () => { calls.requested += 1; granted = grant; return grant; }
+        }
+    };
+    win.close = () => {};
+    for (const source of [store, compose, read('popup.js')]) win.eval(source);
+    return { win, calls, postUrl, session };
+}
+
+const until = async (check, ms = 8000) => {
+    const end = Date.now() + ms;
+    while (Date.now() < end) {
+        if (check()) return;
+        await new Promise(resolve => setTimeout(resolve, 50));
+    }
+    throw new Error('timed out');
+};
+
+it('paste a LinkedIn post link: reads it in a background tab, closes it, fills the HR email', async () => {
+    const { win, calls, postUrl } = popupWindow({ granted: false });
+    const $ = id => win.document.getElementById(id);
+    await until(() => !$('main').hidden);
+    $('paste-url').value = postUrl;
+    $('paste-form').dispatchEvent(new win.Event('submit', { cancelable: true }));
+    await until(() => !$('post-panel').hidden);
+    assert.equal(calls.requested, 1, 'LinkedIn access asked on the click');
+    assert.deepEqual({ ...calls.created[0] }, { url: postUrl, active: false }, 'opened in the background');
+    assert.deepEqual([...calls.removed], [9], 'background tab closed');
+    assert.equal($('post-email').value, 'priya@nimbuscloud.io');
+    assert.match($('post-title').value, /Salesforce Developer/);
+    assert.equal($('post-company').value, 'Nimbus Cloud');
+    assert.match($('post-body').value, /Asha Verma/);
+    assert.match($('post-meta').textContent, /link you pasted/);
+});
+
+it('pasted link: LinkedIn login wall and refused access give clear messages; non-LinkedIn links are not opened', async () => {
+    let popup = popupWindow({ loginWall: true });
+    let $ = id => popup.win.document.getElementById(id);
+    await until(() => !$('main').hidden);
+    $('paste-url').value = popup.postUrl;
+    $('paste-form').dispatchEvent(new popup.win.Event('submit', { cancelable: true }));
+    await until(() => /log in/i.test($('result').textContent));
+    assert.deepEqual([...popup.calls.removed], [9]);
+
+    popup = popupWindow({ granted: false, grant: false });
+    $ = id => popup.win.document.getElementById(id);
+    await until(() => !$('main').hidden);
+    $('paste-url').value = popup.postUrl;
+    $('paste-form').dispatchEvent(new popup.win.Event('submit', { cancelable: true }));
+    await until(() => /needs access to linkedin\.com/.test($('result').textContent));
+    assert.equal(popup.calls.created.length, 0);
+
+    $('paste-url').value = 'https://evil.example/post';
+    $('paste-form').dispatchEvent(new popup.win.Event('submit', { cancelable: true }));
+    await until(() => /Only LinkedIn post links/.test($('result').textContent));
+    assert.equal(popup.calls.created.length, 0);
+});
+
+it('pasted post text (no link) fills the email without opening anything', async () => {
+    const { win, calls } = popupWindow();
+    const $ = id => win.document.getElementById(id);
+    await until(() => !$('main').hidden);
+    $('paste-url').value = 'Hiring React Developer at Orbit Labs. Mail resume to jobs@orbitlabs.dev';
+    $('paste-form').dispatchEvent(new win.Event('submit', { cancelable: true }));
+    await until(() => !$('post-panel').hidden);
+    assert.equal($('post-email').value, 'jobs@orbitlabs.dev');
+    assert.equal(calls.created.length, 0);
+    assert.equal(calls.requested, 0);
 });

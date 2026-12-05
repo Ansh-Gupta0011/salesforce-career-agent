@@ -99,31 +99,132 @@
         $('post-body').value = draft.body;
     }
 
+    function showPost(page) {
+        const parsed = ApplyCompose.parsePost(page.text);
+        state.post = { ...parsed, text: page.text, url: page.url };
+
+        $('post-panel').hidden = false;
+        $('post-title').value = parsed.title;
+        $('post-company').value = parsed.company;
+        const select = $('post-email-select');
+        select.replaceChildren(...parsed.emails.map(email => new Option(email, email)));
+        select.hidden = parsed.emails.length < 2;
+        $('post-email').hidden = parsed.emails.length >= 2;
+        $('post-email').value = parsed.emails[0] || '';
+        $('post-meta').textContent = {
+            selection: 'Read from the text you selected.', post: 'Read from the post.', link: 'Read from the link you pasted.', paste: 'Read from the text you pasted.'
+        }[page.from] || 'Read from this page.';
+        writeEmail();
+
+        if (!parsed.emails.length) show('No email address found in this post. Type the HR email (or apply on the company site).', 'error');
+        else if (parsed.emails.length > 1) show('Several emails found: pick the recruiter\'s.');
+        else show('Check the email, then open it in Gmail and attach your CV.', 'ok');
+    }
+
     $('post').addEventListener('click', async () => {
         try {
             show('Reading the post…');
-            const page = await inject(() => globalThis.CareerAgentAutofill.postText());
-            const parsed = ApplyCompose.parsePost(page.text);
-            state.post = { ...parsed, text: page.text, url: page.url };
-
-            $('post-panel').hidden = false;
-            $('post-title').value = parsed.title;
-            $('post-company').value = parsed.company;
-            const select = $('post-email-select');
-            select.replaceChildren(...parsed.emails.map(email => new Option(email, email)));
-            select.hidden = parsed.emails.length < 2;
-            $('post-email').hidden = parsed.emails.length >= 2;
-            $('post-email').value = parsed.emails[0] || '';
-            $('post-meta').textContent = page.from === 'selection' ? 'Read from the text you selected.' : page.from === 'post' ? 'Read from the post.' : 'Read from this page.';
-            writeEmail();
-
-            if (!parsed.emails.length) show('No email address found in this post. Type the HR email, or select the post text and try again.', 'error');
-            else if (parsed.emails.length > 1) show('Several emails found: pick the recruiter\'s.');
-            else show('Check the email, then open it in Gmail and attach your CV.', 'ok');
+            showPost(await inject(() => globalThis.CareerAgentAutofill.postText()));
         } catch (error) {
             show(error.message, 'error');
         }
     });
+
+    // ---------- paste a LinkedIn post link ----------
+
+    const LINKEDIN = /^https:\/\/(www\.)?linkedin\.com\//i;
+    const LINKEDIN_ACCESS = { origins: ['https://www.linkedin.com/*', 'https://linkedin.com/*'] };
+    const LOGIN_WALL = /linkedin\.com\/(login|authwall|checkpoint|uas\/login|signup)/i;
+    const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+    /** Opens the post in a hidden tab of the user's own Chrome, reads it, closes the tab. */
+    async function readLinkedInPost(url) {
+        const tab = await chrome.tabs.create({ url, active: false });
+        try {
+            const deadline = Date.now() + 20000;
+            let best = null;
+            while (Date.now() < deadline) {
+                await wait(1200);
+                const current = await chrome.tabs.get(tab.id).catch(() => null);
+                if (!current) throw new Error('The LinkedIn tab was closed before the post loaded.');
+                if (LOGIN_WALL.test(current.url || '')) throw new Error('LinkedIn asked you to log in. Log in to LinkedIn in Chrome once, then paste the link again.');
+                if (current.status !== 'complete') continue;
+                let page;
+                try {
+                    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['lib/rules.js', 'lib/autofill.js'] });
+                    const [result] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: () => globalThis.CareerAgentAutofill.postText() });
+                    page = result?.result;
+                } catch {
+                    continue; // still navigating
+                }
+                if (!page?.text) continue;
+                if (page.from === 'post' && page.text.length >= 40) return { ...page, url, from: 'link' };
+                if (!best || page.text.length > best.text.length) best = page;
+            }
+            if (best?.text.includes('@')) return { ...best, url, from: 'link' };
+            throw new Error('Couldn\'t find the post on that page. Check you\'re logged in to LinkedIn, or open the post and click "Email HR from this post".');
+        } finally {
+            chrome.tabs.remove(tab.id).catch(() => {});
+        }
+    }
+
+    const isLinkedInLink = value => LINKEDIN.test(value) && !/\s/.test(value);
+    const pending = chrome.storage.session; // cleared when Chrome closes
+
+    async function checkPasted(value) {
+        $('paste-check').disabled = true;
+        try {
+            if (isLinkedInLink(value)) {
+                show('Opening the post in the background and reading it… (about 5–10 seconds)');
+                showPost(await readLinkedInPost(value));
+            } else if (/^https?:\/\//i.test(value) && !/\s/.test(value)) {
+                throw new Error('Only LinkedIn post links can be read. For other sites, open the page and click "Email HR from this post".');
+            } else if (value.length >= 20) {
+                showPost({ text: value.slice(0, 12000), url: '', from: 'paste' });
+            } else {
+                throw new Error('Paste a LinkedIn post link, or the full post text.');
+            }
+        } catch (error) {
+            show(error.message, 'error');
+        } finally {
+            $('paste-check').disabled = false;
+        }
+    }
+
+    function onRead() {
+        const value = $('paste-url').value.trim();
+        if (!value) return show('Paste the post link first.', 'error');
+        if (!isLinkedInLink(value)) return checkPasted(value);
+        // Remember the link: on macOS Chrome's permission prompt can close this popup.
+        pending.set({ pendingPostUrl: value });
+        // Must be called straight from the click. Asked only once (Chrome: "Read your data on linkedin.com").
+        chrome.permissions.request(LINKEDIN_ACCESS).then(allowed => {
+            pending.remove('pendingPostUrl');
+            if (allowed) checkPasted(value);
+            else show('Reading a pasted link needs access to linkedin.com. You can still open the post and click "Email HR from this post".', 'error');
+        }).catch(error => show(error.message, 'error'));
+    }
+
+    $('paste-form').addEventListener('submit', event => {
+        event.preventDefault();
+        onRead();
+    });
+    // Pasting a link is enough once LinkedIn access was given (the first time needs a click on Read).
+    $('paste-url').addEventListener('paste', () => setTimeout(async () => {
+        const value = $('paste-url').value.trim();
+        if (!isLinkedInLink(value)) return;
+        if (await chrome.permissions.contains(LINKEDIN_ACCESS)) checkPasted(value);
+        else show('Click Read. The first time, Chrome asks to let Apply Assistant read linkedin.com.');
+    }, 0));
+
+    async function resumePending() {
+        const { pendingPostUrl } = await pending.get('pendingPostUrl');
+        if (!pendingPostUrl || $('main').hidden) return;
+        await pending.remove('pendingPostUrl');
+        if (!(await chrome.permissions.contains(LINKEDIN_ACCESS))) return;
+        $('paste-url').value = pendingPostUrl;
+        checkPasted(pendingPostUrl);
+    }
 
     $('post-write').addEventListener('click', writeEmail);
 
@@ -171,5 +272,5 @@
         link.click();
     });
 
-    init().catch(error => show(error.message, 'error'));
+    init().then(resumePending).catch(error => show(error.message, 'error'));
 })();
