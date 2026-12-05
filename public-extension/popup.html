@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Apply Assistant</title>
+    <link rel="stylesheet" href="ui.css">
+</head>
+<body class="popup">
+    <header>
+        <img src="icons/icon32.png" width="24" height="24" alt="">
+        <strong>Apply Assistant</strong>
+    </header>
+
+    <section id="setup" hidden>
+        <p>Add your details once. They stay in this browser only.</p>
+        <button id="open-setup" type="button" class="primary">Set up my profile</button>
+    </section>
+
+    <div id="main" hidden>
+        <div class="actions">
+            <button id="fill" type="button" class="primary">Autofill this form</button>
+            <button id="cv" type="button">Attach my CV</button>
+            <button id="post" type="button">Email HR from this post</button>
+            <button id="applied" type="button">Mark as applied</button>
+        </div>
+
+        <section id="post-panel" hidden>
+            <div id="post-meta" class="small muted"></div>
+            <label>To (HR email)<select id="post-email-select" hidden></select><input id="post-email" type="email" placeholder="hr@company.com"></label>
+            <label>Role<input id="post-title"></label>
+            <label>Company<input id="post-company"></label>
+            <label>HR person's name (optional)<input id="post-recruiter" placeholder="e.g. Priya"></label>
+            <button id="post-write" type="button">Rewrite email</button>
+            <label>Subject<input id="post-subject"></label>
+            <label>Email<textarea id="post-body" rows="9"></textarea></label>
+            <button id="post-gmail" type="button" class="primary">Open in Gmail</button>
+            <div class="row">
+                <button id="post-mail" type="button">Other email app</button>
+                <button id="post-copy" type="button">Copy</button>
+            </div>
+            <button id="post-download-cv" type="button" class="link">Download my CV to attach</button>
+        </section>
+    </div>
+
+    <div id="result" class="small" role="status"></div>
+
+    <footer class="small muted">
+        <a href="#" id="open-profile">Profile &amp; CV</a> ·
+        <a href="#" id="open-applications">My applications</a><br>
+        Never submits for you. Review, then submit yourself.
+    </footer>
+
+    <script src="lib/store.js"></script>
+    <script src="lib/compose.js"></script>
+    <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+# Apply Assistant – Privacy Policy
+
+_Last updated: 6 December 2026_
+
+Apply Assistant is a Chrome extension that helps you fill job application forms, attach your CV, email HR from hiring posts, and keep a list of jobs you applied to.
+
+## What data it handles
+
+- **Your profile**: details you type in (name, email, phone, location, work experience, skills, links, a short introduction).
+- **Your CV**: the file you choose to add.
+- **Your applications list**: jobs you mark as applied (title, company, page address, date, status).
+- **The page you are on, only when you click a button**: to fill a form, attach your CV, or read a hiring post's text.
+
+## Where it is stored
+
+Everything is stored **only on your device**, in Chrome's extension storage (`chrome.storage.local`).
+There is no server and no account. The extension makes **no network requests** (its pages forbid them), so nothing you enter is sent to the developer or anyone else.
+
+When you click **Open in Gmail** or **Other email app**, the email text you wrote is passed to Gmail or your email app in the address it opens, so you can review and send it yourself.
+
+## What it does not do
+
+- No analytics, tracking, advertising or selling of data.
+- It never submits forms or sends emails for you.
+- It does not read pages in the background: it only acts on the current tab when you click.
+- It never fills sensitive fields such as passwords, ID numbers, date of birth or gender.
+
+## Your control
+
+- Edit or delete any detail on the extension's **Profile** page.
+- **Your data → Delete everything** removes all of it. Uninstalling the extension also deletes it.
+- **Your data → Download a backup** gives you a copy of everything.
+
+## Permissions
+
+- `activeTab` and `scripting`: to fill or read the page you are on, only when you click.
+- `storage`: to keep your profile, CV and applications in your browser.
+
+## Contact
+
+Questions: open an issue at https://github.com/Ansh-Gupta0011/salesforce-career-agent/issues

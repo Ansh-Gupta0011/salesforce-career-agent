@@ -1,0 +1,38 @@
+# Apply Assistant (Chrome extension)
+
+Fill job applications in one click, attach your CV, email HR from hiring posts, and track where you applied.
+Works on its own: **no server, no account, no network requests**. Everything stays in your browser.
+
+| | |
+|---|---|
+| ![Email HR](store/screenshot-1-email-hr.png) | ![Tracker](store/screenshot-3-tracker.png) |
+
+## Install
+
+**Chrome Web Store:** _link coming after review_
+
+**From GitHub (any Chromium browser):**
+1. Download this repository (Code → Download ZIP) and unzip it, or download `apply-assistant-<version>.zip` from Releases and unzip it.
+2. Open `chrome://extensions` → turn on **Developer mode** (top right).
+3. Click **Load unpacked** → choose the `public-extension` folder.
+4. Pin the extension, click it → **Set up my profile**.
+
+## Use
+
+| Button | What happens |
+|---|---|
+| **Autofill this form** | Fills empty fields it recognises from your profile; outlines them in blue; lists required questions it left for you. Never submits. |
+| **Attach my CV** | Puts your saved CV in the page's resume upload field. |
+| **Email HR from this post** | Reads the post (or the text you selected), finds the HR email, role and company, writes an email → **Open in Gmail** → attach CV → Send. |
+| **Mark as applied** | Adds the job to **My applications** (status, search, CSV export). |
+
+Tip: on LinkedIn, click "…see more" on the post first, or select the post text, then click **Email HR from this post**.
+
+## Privacy
+
+See [PRIVACY.md](PRIVACY.md). Permissions: `activeTab`, `scripting`, `storage` only.
+
+## Development
+
+Code: `lib/rules.js` (which field gets which value), `lib/autofill.js` (fills the page), `lib/compose.js` (reads posts, writes the email), `lib/store.js` (browser storage), `popup.*`, `options.*`.
+Tests (from the repository root): `npm test`. Package for the store: `npm run extension:package` → `dist/apply-assistant-<version>.zip`.

@@ -13,3 +13,6 @@ extension/config.local.js
 /jobs_1.json
 /jobs_2.json
 /salesforce-careers.html
+
+# Built extension zips
+/dist/

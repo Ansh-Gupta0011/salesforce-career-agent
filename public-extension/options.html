@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Apply Assistant · Profile</title>
+    <link rel="stylesheet" href="ui.css">
+</head>
+<body class="options">
+    <header class="top">
+        <img src="icons/icon48.png" width="32" height="32" alt="">
+        <h1>Apply Assistant</h1>
+        <nav>
+            <a href="#profile" data-tab="profile">Profile</a>
+            <a href="#cv" data-tab="cv">CV</a>
+            <a href="#applications" data-tab="applications">My applications</a>
+            <a href="#data" data-tab="data">Your data</a>
+        </nav>
+    </header>
+
+    <main>
+        <div id="notice" role="status"></div>
+
+        <section id="tab-profile" class="tab">
+            <h2>Your details</h2>
+            <p class="muted">Used to fill application forms and write emails. Stored only in this browser. Leave anything blank that you don't want filled.</p>
+            <form id="profile-form" class="grid">
+                <fieldset>
+                    <legend>About you</legend>
+                    <label>Full name *<input name="fullName" required maxlength="100" autocomplete="name"></label>
+                    <label>Email *<input name="email" type="email" required maxlength="200" autocomplete="email"></label>
+                    <label>Phone<input name="phone" type="tel" maxlength="30" autocomplete="tel" placeholder="+91 98765 43210"></label>
+                    <label>City<input name="city" maxlength="60" placeholder="Jaipur"></label>
+                    <label>State<input name="state" maxlength="60"></label>
+                    <label>Country<input name="country" maxlength="60" placeholder="India"></label>
+                    <label>PIN / postal code<input name="pincode" maxlength="12"></label>
+                </fieldset>
+                <fieldset>
+                    <legend>Work</legend>
+                    <label>Current role / title<input name="currentRole" maxlength="80" placeholder="Salesforce Developer"></label>
+                    <label>Current company<input name="currentCompany" maxlength="80"></label>
+                    <label>Main field (for "years in X" questions)<input name="primaryField" maxlength="40" placeholder="Salesforce"></label>
+                    <label>Total experience (years)<input name="totalExperienceYears" type="number" min="0" max="60" step="0.1"></label>
+                    <label>Experience in your main field (years)<input name="relevantExperienceYears" type="number" min="0" max="60" step="0.1"></label>
+                    <label>Highest qualification<input name="qualification" maxlength="60" placeholder="MCA, B.Tech…"></label>
+                    <label>Notice period (days, 0 = immediate)<input name="noticePeriodDays" type="number" min="0" max="365"></label>
+                    <label>Current salary (LPA)<input name="currentCtcLpa" type="number" min="0" max="1000" step="0.1"></label>
+                    <label>Expected salary (LPA)<input name="expectedCtcLpa" type="number" min="0" max="1000" step="0.1"></label>
+                    <label class="wide">Skills (comma separated)<input name="skills" maxlength="500" placeholder="Apex, LWC, SOQL, Flows, JavaScript"></label>
+                </fieldset>
+                <fieldset>
+                    <legend>Links</legend>
+                    <label>LinkedIn URL<input name="linkedin" type="url" maxlength="200" placeholder="https://www.linkedin.com/in/…"></label>
+                    <label>GitHub URL<input name="github" type="url" maxlength="200"></label>
+                    <label>Portfolio / website<input name="portfolio" type="url" maxlength="200"></label>
+                </fieldset>
+                <fieldset>
+                    <legend>Short introduction</legend>
+                    <label class="wide">For "cover letter" / "about you" boxes (optional)
+                        <textarea name="coverNote" rows="5" maxlength="2000" placeholder="I'm a Salesforce Developer with 2 years of experience in Apex and LWC…"></textarea>
+                    </label>
+                </fieldset>
+                <div class="form-actions"><button type="submit" class="primary">Save profile</button></div>
+            </form>
+        </section>
+
+        <section id="tab-cv" class="tab" hidden>
+            <h2>Your CV</h2>
+            <p class="muted">PDF or Word, up to 4 MB. Kept in this browser and attached to forms only when you click "Attach my CV".</p>
+            <div id="cv-current" class="card"></div>
+            <label class="file">Choose a file<input id="cv-file" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></label>
+            <button id="cv-remove" type="button" hidden>Remove CV</button>
+        </section>
+
+        <section id="tab-applications" class="tab" hidden>
+            <h2>My applications</h2>
+            <div class="toolbar">
+                <input id="app-search" type="search" placeholder="Search role or company">
+                <button id="app-export" type="button">Export CSV</button>
+            </div>
+            <table class="apps">
+                <thead><tr><th>Date</th><th>Role</th><th>Company</th><th>How</th><th>Status</th><th></th></tr></thead>
+                <tbody id="app-rows"></tbody>
+            </table>
+            <p id="app-empty" class="muted" hidden>Nothing yet. Use "Mark as applied" or "Email HR from this post" in the extension.</p>
+        </section>
+
+        <section id="tab-data" class="tab" hidden>
+            <h2>Your data</h2>
+            <p>Everything (profile, CV, applications) is stored only in this browser with Chrome's extension storage. Apply Assistant has no server, no account and makes no network requests. Uninstalling the extension deletes it all.</p>
+            <div class="row">
+                <button id="data-export" type="button">Download a backup (JSON)</button>
+                <label class="file">Restore a backup<input id="data-import" type="file" accept="application/json,.json"></label>
+                <button id="data-clear" type="button" class="danger">Delete everything</button>
+            </div>
+        </section>
+    </main>
+
+    <script src="lib/store.js"></script>
+    <script src="options.js"></script>
+</body>
+</html>

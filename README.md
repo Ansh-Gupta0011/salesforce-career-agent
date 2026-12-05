@@ -10,6 +10,8 @@ A personal job-search agent for a Salesforce Developer. Every day it can:
 
 Found a hiring post with an HR email? Click **Email HR from this post** in the Chrome extension (or paste it on the HR Outreach page): the agent writes a short, natural email from your profile and puts it in Gmail as a draft with your CV.
 
+**For everyone: [Apply Assistant](public-extension/README.md)**, a standalone Chrome extension (no server, no account) that autofills job forms, attaches your CV, emails HR from hiring posts and tracks applications.
+
 Jobs on LinkedIn/Naukri/Indeed are never auto-applied. A Chrome extension fills those forms when you click, and **you** press Submit.
 
 Everything runs on your Mac. Your data stays in your local MongoDB; only job descriptions (never your CV) are sent to the AI provider, if one is configured.
