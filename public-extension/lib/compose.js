@@ -165,9 +165,26 @@
         return { subject, body };
     }
 
-    /** Gmail's compose window, pre-filled. The user attaches the CV and presses Send. */
-    function gmailComposeUrl({ to, subject, body }) {
-        const params = new URLSearchParams({ view: 'cm', fs: '1', to: to || '', su: subject, body });
+    const EMAIL_ONLY = /^[^\s@<>",]+@[^\s@<>",]+\.[^\s@<>",]{2,}$/;
+
+    /**
+     * The Google account Gmail should open in, from the profile: the "Gmail account
+     * to send from" field if filled (may be a Google Workspace address), otherwise the
+     * profile email when it is a Gmail address. '' = Chrome's default Google account.
+     */
+    function sendingAccount(profile = {}) {
+        const chosen = String(profile.gmailAccount || '').trim().toLowerCase();
+        if (EMAIL_ONLY.test(chosen)) return chosen;
+        const email = String(profile.email || '').trim().toLowerCase();
+        return EMAIL_ONLY.test(email) && /@(gmail|googlemail)\.com$/.test(email) ? email : '';
+    }
+
+    /** Gmail's compose window, pre-filled, in the user's own account. The user presses Send. */
+    function gmailComposeUrl({ to, subject, body, from = '' }) {
+        const params = new URLSearchParams();
+        // authuser picks which logged-in Google account Gmail opens (the "From").
+        if (from) params.set('authuser', from);
+        for (const [key, value] of Object.entries({ view: 'cm', fs: '1', to: to || '', su: subject, body })) params.set(key, value);
         return `https://mail.google.com/mail/?${params.toString()}`;
     }
 
@@ -175,5 +192,5 @@
         return `mailto:${encodeURIComponent(to || '')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
     }
 
-    global.ApplyCompose = { parsePost, extractEmails, composeEmail, yearsPhrase, listPhrase, matchingSkills, gmailComposeUrl, mailtoUrl };
+    global.ApplyCompose = { parsePost, extractEmails, composeEmail, yearsPhrase, listPhrase, matchingSkills, gmailComposeUrl, mailtoUrl, sendingAccount };
 })(globalThis);

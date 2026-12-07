@@ -36,7 +36,7 @@ Paste a post link into the box at the top of the popup and click **Read**. Any o
 
 ### Your CV in Gmail
 
-**Open in Gmail with my CV** opens Gmail with the email written and your saved CV attached (the first time, Chrome asks to allow mail.google.com). A note in Gmail confirms it. If Gmail ever refuses the file, the note says so: attach it with the paperclip. **Other email app** can't carry attachments; use **Download my CV to attach** there.
+**Open in Gmail with my CV** opens Gmail with the email written and your saved CV attached (the first time, Chrome asks to allow mail.google.com). A note in Gmail confirms it. Gmail opens in **your** account: the Gmail address in your profile, or the optional **Gmail account to send from** (use this for a Google Workspace / company address, or if your profile email isn't Gmail). You must be logged in to that account in Chrome. If Gmail ever refuses the file, the note says so: attach it with the paperclip. **Other email app** can't carry attachments; use **Download my CV to attach** there.
 
 Tip: on an open post, click "…see more" first, or select the post text, then click **Email HR from this post**.
 

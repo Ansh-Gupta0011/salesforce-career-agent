@@ -538,3 +538,31 @@ it('popup: without a CV, or if Gmail access is refused, Gmail still opens (attac
     assert.equal(popup.calls.messages.length, 0);
     assert.match($('result').textContent, /paperclip/);
 });
+
+it('Gmail opens in the account from the profile (the "From" address)', () => {
+    const win = page('');
+    const { sendingAccount, gmailComposeUrl } = win.ApplyCompose;
+    assert.equal(sendingAccount({ email: 'Ansh.G@Gmail.com' }), 'ansh.g@gmail.com');
+    assert.equal(sendingAccount({ email: 'me@yahoo.com' }), '', 'not a Google address: Chrome\'s default Gmail account');
+    assert.equal(sendingAccount({ email: 'me@yahoo.com', gmailAccount: 'me@company.in' }), 'me@company.in', 'chosen account wins (Workspace)');
+    assert.equal(sendingAccount({ email: 'x@gmail.com', gmailAccount: 'not an email' }), 'x@gmail.com');
+    assert.equal(sendingAccount(undefined), '');
+
+    const url = new URL(gmailComposeUrl({ to: 'hr@acme.io', subject: 'Hi', body: 'B', from: 'ansh.g@gmail.com' }));
+    assert.equal(url.searchParams.get('authuser'), 'ansh.g@gmail.com');
+    assert.equal(url.searchParams.get('to'), 'hr@acme.io');
+    assert.equal(new URL(gmailComposeUrl({ to: 'hr@acme.io', subject: 'Hi', body: 'B' })).searchParams.has('authuser'), false);
+});
+
+it('popup: the Gmail draft carries the profile\'s Gmail account', async () => {
+    const { win, calls, session, local } = popupWindow({ cv: { base64: CV.base64, name: CV.fileName, type: CV.mimeType } });
+    local.profile = { ...profile, email: 'asha.verma@gmail.com' };
+    const $ = id => win.document.getElementById(id);
+    await until(() => !$('main').hidden);
+    $('paste-url').value = 'Hiring React Developer at Orbit Labs. Mail resume to jobs@orbitlabs.dev';
+    $('paste-form').dispatchEvent(new win.Event('submit', { cancelable: true }));
+    await until(() => !$('post-panel').hidden);
+    $('post-gmail').click();
+    await until(() => calls.messages.length > 0);
+    assert.equal(session.pendingGmail.from, 'asha.verma@gmail.com');
+});

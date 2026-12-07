@@ -283,7 +283,7 @@
             show('Add the HR email address first.', 'error');
             return null;
         }
-        return { to, subject: $('post-subject').value.trim(), body: $('post-body').value };
+        return { to, subject: $('post-subject').value.trim(), body: $('post-body').value, from: ApplyCompose.sendingAccount(state.profile) };
     }
 
     async function track(channel) {
