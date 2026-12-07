@@ -7,7 +7,8 @@
     'use strict';
 
     const $ = id => document.getElementById(id);
-    const state = { tab: null, profile: null, post: null };
+    const state = { tab: null, profile: null, post: null, hasCv: false };
+    const GMAIL_ACCESS = { origins: ['https://mail.google.com/*'] };
 
     function show(message, tone = '') {
         $('result').className = `small ${tone}`;
@@ -35,6 +36,8 @@
     async function init() {
         [state.tab] = await chrome.tabs.query({ active: true, currentWindow: true });
         state.profile = await ApplyStore.getProfile();
+        state.hasCv = Boolean((await ApplyStore.getCv())?.base64);
+        $('post-gmail').textContent = state.hasCv ? 'Open in Gmail with my CV' : 'Open in Gmail';
         const ready = profileComplete(state.profile);
         $('setup').hidden = ready;
         $('main').hidden = !ready;
@@ -290,12 +293,28 @@
         });
     }
 
-    $('post-gmail').addEventListener('click', async () => {
+    $('post-gmail').addEventListener('click', () => {
         const draft = draftOrError();
         if (!draft) return;
-        await track('Email (Gmail)');
-        chrome.tabs.create({ url: ApplyCompose.gmailComposeUrl(draft) });
-        show('Gmail opened. Attach your CV, check the email, then press Send. Saved to My applications.', 'ok');
+        const saved = track('Email (Gmail)');
+        if (!state.hasCv) {
+            saved.then(() => chrome.tabs.create({ url: ApplyCompose.gmailComposeUrl(draft) }));
+            return show('Gmail opened. Add your CV in Profile & CV so it can be attached automatically next time.', 'ok');
+        }
+        // The background worker opens Gmail and attaches the CV (this popup closes when Gmail opens).
+        chrome.storage.session.set({ pendingGmail: draft });
+        // Must be called straight from the click. Asked once: "Read and change your data on mail.google.com".
+        chrome.permissions.request(GMAIL_ACCESS).then(async allowed => {
+            await saved;
+            if (allowed) {
+                show('Opening Gmail and attaching your CV…', 'ok');
+                chrome.runtime.sendMessage({ type: 'open-gmail' });
+            } else {
+                await chrome.storage.session.remove('pendingGmail');
+                chrome.tabs.create({ url: ApplyCompose.gmailComposeUrl(draft) });
+                show('Gmail opened. Attach your CV with the paperclip, then press Send.', 'ok');
+            }
+        }).catch(error => show(error.message, 'error'));
     });
 
     $('post-mail').addEventListener('click', async () => {

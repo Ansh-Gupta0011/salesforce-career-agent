@@ -121,12 +121,13 @@ it('manifest asks for the minimum: no host permissions, no network', () => {
     const manifest = JSON.parse(read('manifest.json'));
     assert.deepEqual(manifest.permissions.sort(), ['activeTab', 'scripting', 'storage']);
     assert.equal(manifest.host_permissions, undefined);
-    assert.deepEqual(manifest.optional_host_permissions, ['https://*.linkedin.com/*', 'https://lnkd.in/*'], 'LinkedIn only, asked when a link is pasted');
+    assert.deepEqual(manifest.optional_host_permissions, ['https://*.linkedin.com/*', 'https://lnkd.in/*', 'https://mail.google.com/*'], 'LinkedIn and Gmail, each asked only when used');
+    assert.equal(manifest.background.service_worker, 'background.js');
     assert.equal(manifest.content_security_policy.extension_pages, "script-src 'self'; object-src 'none'; connect-src https://*.linkedin.com https://lnkd.in", 'the only network access is LinkedIn');
     for (const file of [...Object.values(manifest.icons), manifest.action.default_popup, manifest.options_ui.page]) {
         assert.ok(fs.existsSync(new URL(`../public-extension/${file}`, import.meta.url)), `${file} exists`);
     }
-    const scripts = ['options.js', 'lib/store.js', 'lib/compose.js', 'lib/rules.js', 'lib/autofill.js', 'lib/linkedin.js'].map(read).join('\n');
+    const scripts = ['options.js', 'background.js', 'lib/store.js', 'lib/compose.js', 'lib/rules.js', 'lib/autofill.js', 'lib/linkedin.js', 'lib/gmailAttach.js'].map(read).join('\n');
     assert.doesNotMatch(scripts, /\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket/, 'no network calls outside the popup');
     const popupCode = read('popup.js');
     assert.equal(popupCode.match(/\bfetch\(/g).length, 1, 'one fetch: the pasted LinkedIn link');
@@ -214,12 +215,12 @@ it('agent profile → Apply Assistant file uses only known facts', async () => {
     assert.equal(backup.cv.name, 'cv.pdf');
 });
 
-function popupWindow({ granted = true, grant = true, loginWall = false, fetchHtml = null } = {}) {
+function popupWindow({ granted = true, grant = true, loginWall = false, fetchHtml = null, cv = null } = {}) {
     const html = read('popup.html').replace(/<script[^>]*><\/script>/g, '');
     const dom = new JSDOM(html, { runScripts: 'outside-only', url: 'chrome-extension://test/popup.html' });
     const win = dom.window;
-    const calls = { created: [], removed: [], requested: 0 };
-    const local = { profile };
+    const calls = { created: [], removed: [], requested: 0, messages: [] };
+    const local = { profile, ...(cv ? { cv } : {}) };
     const session = {};
     const postUrl = 'https://www.linkedin.com/posts/priya_hiring-activity-1';
     win.chrome = {
@@ -227,7 +228,7 @@ function popupWindow({ granted = true, grant = true, loginWall = false, fetchHtm
             local: { get: async key => ({ [key]: local[key] }), set: async values => Object.assign(local, values), remove: async () => {}, clear: async () => {} },
             session: { get: async key => ({ [key]: session[key] }), set: async values => Object.assign(session, values), remove: async key => { delete session[key]; } }
         },
-        runtime: { getURL: path => `chrome-extension://test/${path}` },
+        runtime: { getURL: path => `chrome-extension://test/${path}`, sendMessage: message => { calls.messages.push(message); } },
         tabs: {
             query: async () => [{ id: 1, url: 'https://example.org/' }],
             create: async options => { calls.created.push(options); return { id: 9 }; },
@@ -253,7 +254,7 @@ function popupWindow({ granted = true, grant = true, loginWall = false, fetchHtm
         };
     }
     for (const source of [store, compose, read('lib/linkedin.js'), read('popup.js')]) win.eval(source);
-    return { win, calls, postUrl, session };
+    return { win, calls, postUrl, session, local };
 }
 
 const until = async (check, ms = 8000) => {
@@ -399,4 +400,141 @@ it('pasted link: when the HTML has no post (login needed) it falls back to the h
     assert.equal(calls.created.length, 1, 'tab used as the fallback');
     assert.deepEqual([...calls.removed], [9]);
     assert.equal($('post-email').value, 'priya@nimbuscloud.io');
+});
+
+// ---------- CV attached in Gmail ----------
+
+const CV = { base64: Buffer.from('%PDF-1.4 test').toString('base64'), fileName: 'Asha-Verma-CV.pdf', mimeType: 'application/pdf' };
+
+function gmailPage(inner) {
+    const win = new JSDOM(`<!doctype html><html><body>${inner}</body></html>`, { runScripts: 'outside-only', url: 'https://mail.google.com/mail/?view=cm' }).window;
+    // jsdom has no DataTransfer: a minimal stand-in with the same shape.
+    win.eval(`globalThis.DataTransfer = class { constructor() { this.list = []; this.items = { add: f => this.list.push(f) }; } get files() { return this.list; } get types() { return ['Files']; } }`);
+    win.eval(read('lib/gmailAttach.js'));
+    return win;
+}
+
+it('Gmail: CV goes into Gmail\'s attach input and the chip is confirmed', async () => {
+    const win = gmailPage('<div aria-label="Message Body" contenteditable="true"></div><input type="file" name="Filedata" multiple><div id="chips"></div>');
+    const input = win.document.querySelector('input[name="Filedata"]');
+    let files = null;
+    Object.defineProperty(input, 'files', { get: () => files, set: value => { files = value; } });
+    input.addEventListener('change', () => { win.document.getElementById('chips').innerHTML = `<span>${files[0].name}</span><span>(1K)</span>`; });
+    const result = await win.ApplyGmailAttach.attach(CV, { poll: 20 });
+    assert.equal(result.attached, true);
+    assert.equal(result.method, 'input');
+    assert.equal(files[0].type, 'application/pdf');
+    assert.match(win.document.getElementById('apply-assistant-note').textContent, /attached Asha-Verma-CV\.pdf/);
+});
+
+it('Gmail: without an attach input the CV is dropped onto the email', async () => {
+    const win = gmailPage('<div aria-label="Message Body" contenteditable="true"></div><div id="chips"></div>');
+    const seen = [];
+    win.document.querySelector('[aria-label="Message Body"]').addEventListener('drop', event => {
+        seen.push(event.type);
+        win.document.getElementById('chips').innerHTML = `<span>${event.dataTransfer.files[0].name}</span>`;
+    });
+    const result = await win.ApplyGmailAttach.attach(CV, { poll: 20 });
+    assert.deepEqual(seen, ['drop']);
+    assert.deepEqual({ attached: result.attached, method: result.method }, { attached: true, method: 'drop' });
+});
+
+it('Gmail: if nothing works it says so in Gmail and asks for the paperclip', async () => {
+    const notOpen = gmailPage('<p>Sign in</p>');
+    const first = await notOpen.ApplyGmailAttach.attach(CV, { timeoutMs: 100, poll: 20 });
+    assert.equal(first.attached, false);
+    assert.match(notOpen.document.getElementById('apply-assistant-note').textContent, /logged in to Gmail.*paperclip/s);
+
+    const ignored = gmailPage('<div aria-label="Message Body" contenteditable="true"></div>');
+    const second = await ignored.ApplyGmailAttach.attach(CV, { confirmMs: 100, poll: 20 });
+    assert.deepEqual({ attached: second.attached, method: second.method }, { attached: false, method: 'drop' });
+    assert.match(ignored.document.getElementById('apply-assistant-note').textContent, /didn't attach|couldn't attach/);
+});
+
+function backgroundWorker({ granted = true } = {}) {
+    const ctx = new JSDOM('', { runScripts: 'outside-only' }).window;
+    const session = {};
+    const listeners = {};
+    const calls = { created: [], injected: [] };
+    ctx.importScripts = () => ctx.eval(compose);
+    ctx.chrome = {
+        runtime: { id: 'ext', onMessage: { addListener: fn => { listeners.message = fn; } } },
+        permissions: { contains: async () => granted, onAdded: { addListener: fn => { listeners.added = fn; } } },
+        storage: {
+            local: { get: async () => ({ cv: { base64: CV.base64, name: CV.fileName, type: CV.mimeType } }) },
+            session: { get: async key => ({ [key]: session[key] }), set: async values => Object.assign(session, values), remove: async key => { delete session[key]; } }
+        },
+        tabs: {
+            create: async options => { calls.created.push(options.url); return { id: 5 }; },
+            get: async () => ({ id: 5, status: 'complete', url: 'https://mail.google.com/mail/?view=cm' })
+        },
+        scripting: {
+            executeScript: async ({ files, args }) => {
+                calls.injected.push(files ? files[0] : args[0].fileName);
+                return files ? [] : [{ result: { attached: true, method: 'input' } }];
+            }
+        }
+    };
+    ctx.eval(read('background.js'));
+    return { ctx, session, listeners, calls };
+}
+
+it('background: opens the Gmail draft once and attaches the saved CV', async () => {
+    const { session, listeners, calls } = backgroundWorker();
+    session.pendingGmail = { to: 'priya@nimbuscloud.io', subject: 'Application', body: 'Hello' };
+    // The popup's message and Chrome's "permission added" can both arrive: still one email.
+    listeners.message({ type: 'open-gmail' }, { id: 'ext' });
+    listeners.added({ origins: ['https://mail.google.com/*'] });
+    await until(() => session.lastGmailAttach);
+    assert.equal(calls.created.length, 1);
+    assert.match(calls.created[0], /^https:\/\/mail\.google\.com\/mail\/\?view=cm.*to=priya%40nimbuscloud\.io/);
+    assert.deepEqual(calls.injected, ['lib/gmailAttach.js', 'Asha-Verma-CV.pdf']);
+    assert.equal(session.pendingGmail, undefined);
+    assert.equal(session.lastGmailAttach.attached, true);
+
+    // Messages from other extensions/pages are ignored.
+    session.pendingGmail = { to: 'x@y.io', subject: 's', body: 'b' };
+    listeners.message({ type: 'open-gmail' }, { id: 'someone-else' });
+    await new Promise(resolve => setTimeout(resolve, 50));
+    assert.equal(calls.created.length, 1);
+});
+
+it('popup: Open in Gmail with a saved CV asks for Gmail access and hands the draft to the background', async () => {
+    const { win, calls, session } = popupWindow({ cv: { base64: CV.base64, name: CV.fileName, type: CV.mimeType } });
+    const $ = id => win.document.getElementById(id);
+    await until(() => !$('main').hidden);
+    $('paste-url').value = 'Hiring React Developer at Orbit Labs. Mail resume to jobs@orbitlabs.dev';
+    $('paste-form').dispatchEvent(new win.Event('submit', { cancelable: true }));
+    await until(() => !$('post-panel').hidden);
+    $('post-gmail').click();
+    await until(() => calls.messages.length > 0);
+    assert.equal(calls.requested, 1);
+    assert.equal(session.pendingGmail.to, 'jobs@orbitlabs.dev');
+    assert.deepEqual({ ...calls.messages[0] }, { type: 'open-gmail' });
+    assert.equal(calls.created.length, 0, 'the background opens Gmail, not the popup');
+});
+
+it('popup: without a CV, or if Gmail access is refused, Gmail still opens (attach by hand)', async () => {
+    let popup = popupWindow();
+    let $ = id => popup.win.document.getElementById(id);
+    await until(() => !$('main').hidden);
+    $('paste-url').value = 'Hiring React Developer at Orbit Labs. Mail resume to jobs@orbitlabs.dev';
+    $('paste-form').dispatchEvent(new popup.win.Event('submit', { cancelable: true }));
+    await until(() => !$('post-panel').hidden);
+    $('post-gmail').click();
+    await until(() => popup.calls.created.length > 0);
+    assert.equal(popup.calls.requested, 0);
+    assert.match(popup.calls.created[0].url, /mail\.google\.com/);
+
+    popup = popupWindow({ granted: false, grant: false, cv: { base64: CV.base64, name: CV.fileName, type: CV.mimeType } });
+    $ = id => popup.win.document.getElementById(id);
+    await until(() => !$('main').hidden);
+    $('paste-url').value = 'Hiring React Developer at Orbit Labs. Mail resume to jobs@orbitlabs.dev';
+    $('paste-form').dispatchEvent(new popup.win.Event('submit', { cancelable: true }));
+    await until(() => !$('post-panel').hidden);
+    $('post-gmail').click();
+    await until(() => popup.calls.created.length > 0);
+    assert.equal(popup.session.pendingGmail, undefined);
+    assert.equal(popup.calls.messages.length, 0);
+    assert.match($('result').textContent, /paperclip/);
 });

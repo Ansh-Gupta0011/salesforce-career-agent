@@ -17,7 +17,7 @@ Enter your details once. On any application form, click "Autofill this form" to 
 Add your CV once (PDF or Word). Click "Attach my CV" to put it in the form's upload field.
 
 ★ EMAIL HR FROM A HIRING POST
-On a hiring post (LinkedIn or any page), click "Email HR from this post". Apply Assistant finds the HR email, the role and the company, and writes a short, natural email from your profile. It only mentions skills you listed. Click "Open in Gmail", attach your CV, and press Send.
+On a hiring post (LinkedIn or any page), click "Email HR from this post". Apply Assistant finds the HR email, the role and the company, and writes a short, natural email from your profile. It only mentions skills you listed. Click "Open in Gmail with my CV": Gmail opens with the email written and your CV attached. You check it and press Send.
 Or just paste a LinkedIn post link into the popup: Apply Assistant opens it in a hidden tab of your own Chrome, reads it, closes the tab and writes the email.
 
 ★ TRACK YOUR APPLICATIONS
@@ -37,6 +37,7 @@ Open source: https://github.com/Ansh-Gupta0011/salesforce-career-agent
 - **activeTab justification:** Fills or reads only the tab the user is on, and only when they click a button in the popup.
 - **scripting justification:** Injects the form-filling / post-reading script into that tab when the user clicks.
 - **storage justification:** Saves the user's profile, CV and applications list locally in their browser.
+- **Optional host permission (mail.google.com) justification:** Requested only when the user clicks "Open in Gmail with my CV". The extension opens a Gmail compose window with the email it wrote and adds the user's saved CV file as an attachment in that window. It does not read, store or send any mailbox content and never presses Send.
 - **Optional host permissions (*.linkedin.com, lnkd.in — LinkedIn's own short links) justification:** Requested only when the user pastes a LinkedIn post link and clicks Read. The extension downloads that one post page (without cookies) to read the post text and find the HR email and role; if the page needs a login it opens the post in a background tab of the user's own browser, reads it and closes the tab. Nothing the user entered is sent anywhere.
 - **Remote code:** No, all code is in the package.
 - **Data usage:** Collects "Personally identifiable information" and "Personal communications"? No: data is stored locally only and never transmitted. Tick: "I do not sell or transfer user data to third parties", "I do not use or transfer user data for purposes unrelated to the item's single purpose", "I do not use or transfer user data to determine creditworthiness or for lending purposes".

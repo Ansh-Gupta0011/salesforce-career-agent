@@ -11,7 +11,7 @@ import path from 'node:path';
 const root = path.resolve('public-extension');
 const { version } = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8'));
 const out = path.resolve('dist', `apply-assistant-${version}.zip`);
-const files = ['manifest.json', 'popup.html', 'popup.js', 'options.html', 'options.js', 'ui.css', 'lib', 'icons'];
+const files = ['manifest.json', 'background.js', 'popup.html', 'popup.js', 'options.html', 'options.js', 'ui.css', 'lib', 'icons'];
 
 fs.mkdirSync(path.dirname(out), { recursive: true });
 fs.rmSync(out, { force: true });

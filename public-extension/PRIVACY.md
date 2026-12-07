@@ -35,6 +35,7 @@ When you click **Open in Gmail** or **Other email app**, the email text you wrot
 
 - `activeTab` and `scripting`: to fill or read the page you are on, only when you click.
 - `storage`: to keep your profile, CV and applications in your browser.
+- `mail.google.com` (optional, asked the first time you click "Open in Gmail with my CV"): to put your saved CV into the Gmail compose window the extension just opened. It only adds that one file to the new email; it does not read, store or send anything from your mailbox, and you still press Send yourself.
 - `linkedin.com` and `lnkd.in` (LinkedIn's short links) (optional, asked the first time you paste a LinkedIn post link): to open that post in a background tab of your own browser, read its text, and close the tab. The text is used only on your device to write the email; it is not stored or sent anywhere. You can remove this access any time in `chrome://extensions` → Apply Assistant → Details → Site access.
 
 ## Contact

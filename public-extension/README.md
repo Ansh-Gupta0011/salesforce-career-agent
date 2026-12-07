@@ -23,7 +23,7 @@ Works on its own: **no server, no account**. Everything stays in your browser. T
 |---|---|
 | **Autofill this form** | Fills empty fields it recognises from your profile; outlines them in blue; lists required questions it left for you. Never submits. |
 | **Attach my CV** | Puts your saved CV in the page's resume upload field. |
-| **Email HR from this post** | Reads the post (or the text you selected), finds the HR email, role and company, writes an email → **Open in Gmail** → attach CV → Send. |
+| **Email HR from this post** | Reads the post (or the text you selected), finds the HR email, role and company, writes an email → **Open in Gmail with my CV** → Gmail opens with the email and your CV attached → check it → Send. |
 | **Mark as applied** | Adds the job to **My applications** (status, search, CSV export, and CSV import from your own Excel/Sheets list: "Download sample CSV" shows the format). |
 
 ### Paste a LinkedIn post link
@@ -33,6 +33,10 @@ Paste a post link into the box at the top of the popup and click **Read**. Any o
 - The first time, Chrome asks to allow **linkedin.com**. Click Allow.
 - Public posts are read in about a second, with no tab and without sending your LinkedIn login.
 - If a post needs a login, it opens the post in a hidden tab, reads it and closes the tab. For that, be logged in to LinkedIn in Chrome.
+
+### Your CV in Gmail
+
+**Open in Gmail with my CV** opens Gmail with the email written and your saved CV attached (the first time, Chrome asks to allow mail.google.com). A note in Gmail confirms it. If Gmail ever refuses the file, the note says so: attach it with the paperclip. **Other email app** can't carry attachments; use **Download my CV to attach** there.
 
 Tip: on an open post, click "…see more" first, or select the post text, then click **Email HR from this post**.
 
@@ -58,9 +62,9 @@ Other header names such as "Job Title", "Company Name", "URL" or "Stage" also wo
 
 ## Privacy
 
-See [PRIVACY.md](PRIVACY.md). Permissions: `activeTab`, `scripting`, `storage`, plus `linkedin.com` / `lnkd.in` only if you use "paste a link" (asked at that moment). It can't contact any other website.
+See [PRIVACY.md](PRIVACY.md). Permissions: `activeTab`, `scripting`, `storage`, plus `linkedin.com` / `lnkd.in` only if you use "paste a link", and `mail.google.com` only if you use "Open in Gmail with my CV" (each asked at that moment). It can't contact any other website.
 
 ## Development
 
-Code: `lib/rules.js` (which field gets which value), `lib/autofill.js` (fills the page), `lib/compose.js` (reads posts, writes the email), `lib/linkedin.js` (reads a pasted LinkedIn link's page), `lib/store.js` (browser storage, CSV import/export), `popup.*`, `options.*`.
+Code: `lib/rules.js` (which field gets which value), `lib/autofill.js` (fills the page), `lib/compose.js` (reads posts, writes the email), `lib/linkedin.js` (reads a pasted LinkedIn link's page), `lib/gmailAttach.js` + `background.js` (attach the CV in Gmail), `lib/store.js` (browser storage, CSV import/export), `popup.*`, `options.*`.
 Tests (from the repository root): `npm test`. Package for the store: `npm run extension:package` → `dist/apply-assistant-<version>.zip`.
