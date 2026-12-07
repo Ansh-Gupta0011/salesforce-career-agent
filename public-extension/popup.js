@@ -240,9 +240,19 @@
         }
     }
 
+    /** A job description pasted from WhatsApp, email or any site: no network, no permission. */
+    function readPastedText(text) {
+        const typedLink = $('paste-url').value.trim();
+        // Keep a link for "My applications": the one typed above, else the first link in the text.
+        const link = /^https?:\/\/\S+$/i.test(typedLink) ? typedLink : (text.match(/https?:\/\/[^\s<>"')]+/i)?.[0] || '');
+        showPost({ text: text.slice(0, 12000), url: link, from: 'paste' });
+    }
+
     function onRead() {
+        const text = $('paste-text').value.trim();
+        if (text.length >= 20) return readPastedText(text);
         const value = $('paste-url').value.trim();
-        if (!value) return show('Paste the post link first.', 'error');
+        if (!value) return show(text ? 'That description is too short. Paste the whole message.' : 'Paste a LinkedIn link or a job description first.', 'error');
         if (!linkedInLink(value)) return checkPasted(value);
         // Remember the link: on macOS Chrome's permission prompt can close this popup.
         pending.set({ pendingPostUrl: value });
@@ -257,6 +267,13 @@
     $('paste-form').addEventListener('submit', event => {
         event.preventDefault();
         onRead();
+    });
+    // Ctrl/Cmd + Enter in the description box = Read.
+    $('paste-text').addEventListener('keydown', event => {
+        if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+            event.preventDefault();
+            onRead();
+        }
     });
     // Pasting a link is enough once LinkedIn access was given (the first time needs a click on Read).
     $('paste-url').addEventListener('paste', () => setTimeout(async () => {

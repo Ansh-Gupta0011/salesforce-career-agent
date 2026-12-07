@@ -138,7 +138,7 @@ A standalone version anyone can install. It needs no server and no account, and 
 
 - **Autofill this form**: name, contact details, experience, notice period, salary, skills, links. It never fills passwords, ID numbers, date of birth or gender, and never submits.
 - **Attach my CV**: puts your saved CV in the form's upload field.
-- **Email HR from a post**: open the post and click, or **paste a LinkedIn post link**. It finds the HR email, role and company and writes an email. Then **Open in Gmail with my CV** opens Gmail with the email and your CV already attached; you check it and press Send.
+- **Email HR from a post**: open the post and click, **paste a LinkedIn post link**, or **paste a job message** from WhatsApp, email or any site. It finds the HR email, role and company and writes an email. Then **Open in Gmail with my CV** opens Gmail with the email and your CV already attached; you check it and press Send.
 - **My applications**: status, search, CSV export, and **CSV import** with a downloadable sample.
 - **Your data**: backup, restore, delete everything.
 

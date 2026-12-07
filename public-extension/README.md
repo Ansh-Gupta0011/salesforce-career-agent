@@ -34,6 +34,14 @@ Paste a post link into the box at the top of the popup and click **Read**. Any o
 - Public posts are read in about a second, with no tab and without sending your LinkedIn login.
 - If a post needs a login, it opens the post in a hidden tab, reads it and closes the tab. For that, be logged in to LinkedIn in Chrome.
 
+### Paste a job from WhatsApp, email or any site
+
+Found a job in a WhatsApp group, an email or any website? Copy the whole message, paste it into the **"Or paste a job description / message"** box in the popup, and click **Read & write email** (or press Cmd/Ctrl + Enter). It finds the HR email, role, company and experience and writes the email, the same as for a LinkedIn post. Nothing is downloaded and no permission is needed.
+
+- WhatsApp formatting (`*bold*`, `_italic_`) is ignored, and emails written as `hr [at] company [dot] com` are understood.
+- If the message has an apply link, it is saved with the job in **My applications**.
+- Check the role and company boxes before sending: you can edit anything.
+
 ### Your CV in Gmail
 
 **Open in Gmail with my CV** opens Gmail with the email written and your saved CV attached (the first time, Chrome asks to allow mail.google.com). A note in Gmail confirms it. Gmail opens in **your** account: the Gmail address in your profile, or the optional **Gmail account to send from** (use this for a Google Workspace / company address, or if your profile email isn't Gmail). You must be logged in to that account in Chrome. If Gmail ever refuses the file, the note says so: attach it with the paperclip. **Other email app** can't carry attachments; use **Download my CV to attach** there.

@@ -18,7 +18,7 @@ Add your CV once (PDF or Word). Click "Attach my CV" to put it in the form's upl
 
 ★ EMAIL HR FROM A HIRING POST
 On a hiring post (LinkedIn or any page), click "Email HR from this post". Apply Assistant finds the HR email, the role and the company, and writes a short, natural email from your profile. It only mentions skills you listed. Click "Open in Gmail with my CV": Gmail opens with the email written and your CV attached. You check it and press Send.
-Or just paste a LinkedIn post link into the popup: Apply Assistant opens it in a hidden tab of your own Chrome, reads it, closes the tab and writes the email.
+Found a job on WhatsApp or another site? Paste the message into the popup and it writes the email the same way. Or paste a LinkedIn post link: Apply Assistant opens it in a hidden tab of your own Chrome, reads it, closes the tab and writes the email.
 
 ★ TRACK YOUR APPLICATIONS
 "Mark as applied" saves the job to your list. Update the status (Interview, Offer, Rejected…), search, and export to CSV.

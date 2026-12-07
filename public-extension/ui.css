@@ -70,5 +70,5 @@ label { display: grid; gap: 3px; color: var(--muted); }
 .csv-help summary { cursor: pointer; font-weight: 600; }
 .csv-help table { margin: 8px 0; }
 .popup .paste { display: grid; gap: 5px; margin-bottom: 10px; }
-.popup .paste .row input { flex: 1; min-width: 0; }
-.popup .paste .row button { flex: 0 0 auto; }
+.popup .paste textarea { resize: vertical; min-height: 64px; }
+.popup .paste label { margin-top: 2px; }

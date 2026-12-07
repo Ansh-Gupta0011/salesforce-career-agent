@@ -22,7 +22,11 @@
     const COMPANY_AT = /\b(?:at|@)\s+([A-Z][\w&.'-]*(?:\s+[A-Z][\w&.'-]*){0,3})/;
 
     function extractEmails(text = '') {
-        const found = String(text).match(EMAIL) || [];
+        // "hr [at] company [dot] com" / "hr(at)company(dot)com", written to dodge spam bots.
+        const plain = String(text)
+            .replace(/\s*[[(]\s*at\s*[\])]\s*/gi, '@')
+            .replace(/\s*[[(]\s*dot\s*[\])]\s*/gi, '.');
+        const found = plain.match(EMAIL) || [];
         return [...new Set(found.map(email => email.toLowerCase().replace(/\.+$/, '')).filter(email => !IGNORED.test(email)))];
     }
 
@@ -40,7 +44,10 @@
 
     /** { title, company, emails, experience } from a post's text. Empty strings when unsure. */
     function parsePost(text = '') {
-        const clean = String(text).replace(/\r/g, '').replace(/[ \t]+/g, ' ').trim();
+        const clean = String(text).replace(/\r/g, '')
+            .replace(/[*~]+/g, '') // WhatsApp *bold* / ~strike~
+            .replace(/(^|\s)_+|_+(?=\s|$)/gm, '$1') // WhatsApp _italic_ (not the _ inside emails)
+            .replace(/[ \t]+/g, ' ').trim();
         const emails = extractEmails(clean);
 
         const hiring = clean.match(HIRING_ROLE)?.[1];

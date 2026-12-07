@@ -18,11 +18,11 @@
 
     <div id="main" hidden>
         <form id="paste-form" class="paste">
-            <label for="paste-url">Paste a LinkedIn post link (or the post text)</label>
-            <div class="row">
-                <input id="paste-url" placeholder="https://www.linkedin.com/posts/…" autocomplete="off">
-                <button id="paste-check" type="submit">Read</button>
-            </div>
+            <label for="paste-url">Paste a LinkedIn post link</label>
+            <input id="paste-url" placeholder="https://www.linkedin.com/posts/…" autocomplete="off">
+            <label for="paste-text">Or paste a job description / message (WhatsApp, email, any site)</label>
+            <textarea id="paste-text" rows="4" maxlength="12000" placeholder="We're hiring a Salesforce Developer… send your CV to hr@company.com"></textarea>
+            <button id="paste-check" type="submit" class="primary">Read &amp; write email</button>
         </form>
         <div class="actions">
             <button id="fill" type="button" class="primary">Autofill this form</button>

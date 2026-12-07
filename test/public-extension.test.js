@@ -566,3 +566,60 @@ it('popup: the Gmail draft carries the profile\'s Gmail account', async () => {
     await until(() => calls.messages.length > 0);
     assert.equal(session.pendingGmail.from, 'asha.verma@gmail.com');
 });
+
+const WHATSAPP = `🚀 *We are Hiring!* 🚀
+
+*Position:* Salesforce Developer
+*Company:* Bluefin Softech
+*Experience:* 1-3 years
+*Skills:* Apex, LWC, SOQL, _Flows_
+📍 Jaipur (Hybrid)
+
+Interested candidates share CV at *careers [at] bluefinsoftech [dot] com*
+Apply: https://bluefinsoftech.example/jobs/sf-dev`;
+
+it('reads a WhatsApp-style job message: formatting, [at]/[dot] emails, role and company', () => {
+    const win = page('');
+    const post = win.ApplyCompose.parsePost(WHATSAPP);
+    assert.deepEqual([...post.emails], ['careers@bluefinsoftech.com']);
+    assert.equal(post.title, 'Salesforce Developer');
+    assert.equal(post.company, 'Bluefin Softech');
+    assert.match(post.experience, /1-3 years/);
+    // Underscores inside real emails are kept.
+    assert.deepEqual([...win.ApplyCompose.extractEmails('mail hr_team@acme.io now')], ['hr_team@acme.io']);
+    assert.deepEqual([...win.ApplyCompose.parsePost('_Hiring_ QA Tester, mail hr_team@acme.io').emails], ['hr_team@acme.io']);
+});
+
+it('popup: pasted description in the text box writes the email, keeps the apply link, needs no permission', async () => {
+    const { win, calls } = popupWindow({ granted: false });
+    const $ = id => win.document.getElementById(id);
+    await until(() => !$('main').hidden);
+    $('paste-text').value = WHATSAPP;
+    $('paste-text').dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Enter', metaKey: true, bubbles: true }));
+    await until(() => !$('post-panel').hidden);
+    assert.equal($('post-email').value, 'careers@bluefinsoftech.com');
+    assert.equal($('post-title').value, 'Salesforce Developer');
+    assert.equal($('post-company').value, 'Bluefin Softech');
+    assert.match($('post-body').value, /Salesforce Developer/);
+    assert.match($('post-meta').textContent, /text you pasted/);
+    assert.equal(calls.requested, 0);
+    assert.equal(calls.created.length, 0);
+
+    // The apply link inside the message is what "My applications" records.
+    $('post-gmail').click();
+    await until(() => calls.created.length > 0);
+    const local = await win.chrome.storage.local.get('applications');
+    assert.equal(local.applications[0].url, 'https://bluefinsoftech.example/jobs/sf-dev');
+    assert.equal(local.applications[0].company, 'Bluefin Softech');
+});
+
+it('popup: empty or too-short paste gives a clear message', async () => {
+    const { win } = popupWindow();
+    const $ = id => win.document.getElementById(id);
+    await until(() => !$('main').hidden);
+    $('paste-form').dispatchEvent(new win.Event('submit', { cancelable: true }));
+    assert.match($('result').textContent, /Paste a LinkedIn link or a job description/);
+    $('paste-text').value = 'hiring';
+    $('paste-form').dispatchEvent(new win.Event('submit', { cancelable: true }));
+    assert.match($('result').textContent, /too short/);
+});
